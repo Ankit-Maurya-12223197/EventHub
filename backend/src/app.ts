@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import adminRoutes from "./routes/admin.routes";
 
 import authRoutes from "./routes/auth.routes";
 import { errorHandler } from "./middleware/error.middleware";
@@ -24,6 +25,10 @@ app.get("/api/health", (_req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+
+app.use("/api/auth", authRoutes);
+
+app.use("/api/admin", adminRoutes);
 
 // Handle unknown routes
 app.use((_req, _res, next) => {
