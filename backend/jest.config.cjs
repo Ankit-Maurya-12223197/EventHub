@@ -9,6 +9,8 @@ module.exports = {
 
   testTimeout: 120000,
 
+  setupFiles: ["<rootDir>/tests/setup.ts"],
+
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",
