@@ -1,0 +1,147 @@
+import request from "supertest";
+import bcrypt from "bcryptjs";
+
+import app from "../src/app";
+import { User, UserRole } from "../src/models/user.model";
+
+import {
+  connectTestDB,
+  clearTestDB,
+  disconnectTestDB,
+} from "./helpers/test-db";
+
+let adminToken: string;
+let userToken: string;
+
+const validEvent = {
+  eventCode: "EVT001",
+  name: "Tech Innovation Summit",
+  venue: "New Delhi",
+  category: "Technology",
+  dateTime: new Date(
+    Date.now() + 7 * 24 * 60 * 60 * 1000
+  ).toISOString(),
+  ticketPrice: 499,
+  availableSeats: 200,
+};
+
+beforeAll(async () => {
+  await connectTestDB();
+});
+
+beforeEach(async () => {
+  const password = "Password123";
+  const hashedPassword = await bcrypt.hash(password, 4);
+
+  await User.create([
+    {
+      name: "Admin User",
+      email: "admin@example.com",
+      password: hashedPassword,
+      role: UserRole.ADMIN,
+    },
+    {
+      name: "Regular User",
+      email: "user@example.com",
+      password: hashedPassword,
+      role: UserRole.USER,
+    },
+  ]);
+
+  const adminResponse = await request(app)
+    .post("/api/auth/login")
+    .send({
+      email: "admin@example.com",
+      password,
+    });
+
+  const userResponse = await request(app)
+    .post("/api/auth/login")
+    .send({
+      email: "user@example.com",
+      password,
+    });
+
+  expect(adminResponse.status).toBe(200);
+  expect(userResponse.status).toBe(200);
+
+  adminToken = adminResponse.body.token;
+  userToken = userResponse.body.token;
+});
+
+afterEach(async () => {
+  await clearTestDB();
+});
+
+afterAll(async () => {
+  await disconnectTestDB();
+});
+
+describe("POST /api/events", () => {
+  it("should allow admin to create an event", async () => {
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(validEvent);
+
+    expect(response.status).toBe(201);
+    expect(response.body.success).toBe(true);
+    expect(response.body.event.eventCode).toBe("EVT001");
+    expect(response.body.event.availableSeats).toBe(200);
+  });
+
+  it("should reject event creation by regular users", async () => {
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${userToken}`)
+      .send(validEvent);
+
+    expect(response.status).toBe(403);
+  });
+
+  it("should reject unauthenticated requests", async () => {
+    const response = await request(app)
+      .post("/api/events")
+      .send(validEvent);
+
+    expect(response.status).toBe(401);
+  });
+
+  it("should reject duplicate event codes", async () => {
+    const first = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(validEvent);
+
+    expect(first.status).toBe(201);
+
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(validEvent);
+
+    expect(response.status).toBe(409);
+  });
+
+  it.each([
+    { name: "" },
+    { eventCode: "" },
+    { venue: "" },
+    { category: "" },
+    { ticketPrice: -100 },
+    { availableSeats: -10 },
+    { availableSeats: 2.5 },
+    { dateTime: "invalid-date" },
+    { dateTime: "2020-01-01T10:00:00.000Z" },
+  ])("should reject invalid event data: %j", async (data) => {
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        ...validEvent,
+        ...data,
+      });
+
+    expect(response.status).toBe(400);
+  });
+});
