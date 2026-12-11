@@ -1,7 +1,7 @@
 import request from "supertest";
 import app from "../src/app";
 import bcrypt from "bcryptjs";
-import { User } from "../src/models/user.model";
+import { User, UserRole } from "../src/models/user.model";
 import jwt from "jsonwebtoken";
 import { env } from "../src/config/env";
 
@@ -282,6 +282,71 @@ describe("GET /api/auth/me", () => {
     const response = await request(app)
       .get("/api/auth/me")
       .set("Authorization", `Bearer ${expiredToken}`);
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("Admin Authorization", () => {
+  let userToken: string;
+  let adminToken: string;
+
+  beforeEach(async () => {
+    await request(app)
+      .post("/api/auth/register")
+      .send({
+        name: "Regular User",
+        email: "user@example.com",
+        password: "Password123",
+      });
+
+    await User.create({
+      name: "Admin User",
+      email: "admin@example.com",
+      password: await bcrypt.hash("AdminPassword123", 12),
+      role: UserRole.ADMIN,
+    });
+
+    const userResponse = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "user@example.com",
+        password: "Password123",
+      });
+
+    const adminResponse = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "admin@example.com",
+        password: "AdminPassword123",
+      });
+
+    expect(userResponse.status).toBe(200);
+    expect(adminResponse.status).toBe(200);
+
+    userToken = userResponse.body.token;
+    adminToken = adminResponse.body.token;
+  });
+
+  it("should allow admin users", async () => {
+    const response = await request(app)
+      .get("/api/admin/dashboard")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(200);
+  });
+
+  it("should reject regular users", async () => {
+    const response = await request(app)
+      .get("/api/admin/dashboard")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(403);
+  });
+
+  it("should reject unauthenticated users", async () => {
+    const response = await request(app)
+      .get("/api/admin/dashboard");
 
     expect(response.status).toBe(401);
   });
