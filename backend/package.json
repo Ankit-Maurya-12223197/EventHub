@@ -37,5 +37,8 @@
     "ts-jest": "^29.4.15",
     "tsx": "^4.23.15",
     "typescript": "5.9"
+  },
+  "overrides": {
+    "mongodb": "7.5.0"
   }
 }

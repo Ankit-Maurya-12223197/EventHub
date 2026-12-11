@@ -1,15 +1,28 @@
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { User } from "../../src/models/user.model";
 
-let mongoServer: MongoMemoryServer;
+let mongoServer: MongoMemoryServer | undefined;
 
 export const connectTestDB = async (): Promise<void> => {
-  mongoServer = await MongoMemoryServer.create();
+  mongoServer = await MongoMemoryServer.create({
+    instance: {
+      launchTimeout: 60000,
+    },
+  });
 
   await mongoose.connect(mongoServer.getUri());
+
+  await User.init();
+
+  console.log("Test MongoDB connected successfully");
 };
 
 export const clearTestDB = async (): Promise<void> => {
+  if (mongoose.connection.readyState !== 1) {
+    return;
+  }
+
   const collections = mongoose.connection.collections;
 
   for (const collection of Object.values(collections)) {

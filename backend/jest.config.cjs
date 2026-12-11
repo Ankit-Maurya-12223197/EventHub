@@ -7,6 +7,8 @@ module.exports = {
 
   testMatch: ["**/*.test.ts"],
 
+  testTimeout: 120000,
+
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",
@@ -23,8 +25,6 @@ module.exports = {
   ],
 
   coverageDirectory: "coverage",
-
-  testTimeout: 60000,
 
   clearMocks: true,
 };
