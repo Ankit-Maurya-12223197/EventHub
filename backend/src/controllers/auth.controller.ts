@@ -33,31 +33,50 @@ export class AuthController {
   }
 
   async login(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  try {
-    const result = loginSchema.safeParse(req.body);
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const result = loginSchema.safeParse(req.body);
 
-    if (!result.success) {
-      throw new AppError(
-        400,
-        result.error.issues[0].message
-      );
+      if (!result.success) {
+        throw new AppError(
+          400,
+          result.error.issues[0].message
+        );
+      }
+
+      const data = await authService.login(result.data);
+
+      res.status(200).json({
+        success: true,
+        message: "Login successful",
+        token: data.token,
+        user: data.user,
+      });
+    } catch (error) {
+      next(error);
     }
-
-    const data = await authService.login(result.data);
-
-    res.status(200).json({
-      success: true,
-      message: "Login successful",
-      token: data.token,
-      user: data.user,
-    });
-  } catch (error) {
-    next(error);
   }
+
+  async getMe(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError(401, "Authentication required");
+      }
+
+      res.status(200).json({
+        success: true,
+        user: req.user,
+      });
+    } catch (error) {
+      next(error);
+    }
   }
 }
 
