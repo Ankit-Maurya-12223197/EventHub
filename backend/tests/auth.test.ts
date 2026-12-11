@@ -2,6 +2,8 @@ import request from "supertest";
 import app from "../src/app";
 import bcrypt from "bcryptjs";
 import { User } from "../src/models/user.model";
+import jwt from "jsonwebtoken";
+import { env } from "../src/config/env";
 
 import {
   connectTestDB,
@@ -207,5 +209,80 @@ describe("POST /api/auth/login", () => {
       });
 
     expect(response.status).toBe(400);
+  });
+});
+
+
+describe("GET /api/auth/me", () => {
+  let token: string;
+
+  beforeEach(async () => {
+    await request(app)
+      .post("/api/auth/register")
+      .send({
+        name: "Test User",
+        email: "test@example.com",
+        password: "Password123",
+      });
+
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "test@example.com",
+        password: "Password123",
+      });
+
+    expect(response.status).toBe(200);
+
+    token = response.body.token;
+  });
+
+  it("should return the authenticated user", async () => {
+    const response = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.user.email).toBe("test@example.com");
+    expect(response.body.user.password).toBeUndefined();
+  });
+
+  it("should reject requests without a token", async () => {
+    const response = await request(app)
+      .get("/api/auth/me");
+
+    expect(response.status).toBe(401);
+  });
+
+  it("should reject an invalid token", async () => {
+    const response = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", "Bearer invalid-token");
+
+    expect(response.status).toBe(401);
+  });
+
+  it("should reject an expired token", async () => {
+    const decoded = jwt.decode(token) as jwt.JwtPayload;
+
+    const expiredToken = jwt.sign(
+      {
+        userId: decoded.userId,
+        role: decoded.role,
+      },
+      env.JWT_SECRET,
+      {
+        expiresIn: -1,
+        algorithm: "HS256",
+        issuer: "eventhub",
+        audience: "eventhub-client",
+      }
+    );
+
+    const response = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${expiredToken}`);
+
+    expect(response.status).toBe(401);
   });
 });
