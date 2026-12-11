@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 
 import { authService } from "../services/auth.service";
-import { registerSchema } from "../validators/auth.validator";
+import { registerSchema, loginSchema } from "../validators/auth.validator";
 import { AppError } from "../utils/AppError";
 
 export class AuthController {
@@ -30,6 +30,34 @@ export class AuthController {
     } catch (error) {
       next(error);
     }
+  }
+
+  async login(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const result = loginSchema.safeParse(req.body);
+
+    if (!result.success) {
+      throw new AppError(
+        400,
+        result.error.issues[0].message
+      );
+    }
+
+    const data = await authService.login(result.data);
+
+    res.status(200).json({
+      success: true,
+      message: "Login successful",
+      token: data.token,
+      user: data.user,
+    });
+  } catch (error) {
+    next(error);
+  }
   }
 }
 
