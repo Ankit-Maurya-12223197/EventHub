@@ -1,0 +1,18 @@
+import { Router } from "express";
+
+import { eventController } from "../controllers/event.controller";
+import { authenticate } from "../middleware/auth.middleware";
+import { authorize } from "../middleware/authorize.middleware";
+import { UserRole } from "../models/user.model";
+
+const router = Router();
+
+router.use(authenticate);
+
+router.post(
+  "/",
+  authorize(UserRole.ADMIN),
+  eventController.createEvent
+);
+
+export default router;
