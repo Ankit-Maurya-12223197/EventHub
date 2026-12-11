@@ -1,5 +1,7 @@
 import request from "supertest";
 import app from "../src/app";
+import bcrypt from "bcryptjs";
+import { User } from "../src/models/user.model";
 
 import {
   connectTestDB,
@@ -95,4 +97,28 @@ describe("POST /api/auth/register", () => {
 
     expect(response.status).toBe(400);
   });
+
+  it("should store a hashed password in the database", async () => {
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send(validUser);
+
+  expect(response.status).toBe(201);
+
+  const user = await User.findOne({
+    email: validUser.email,
+  }).select("+password");
+
+  expect(user).not.toBeNull();
+
+  expect(user!.password).not.toBe(validUser.password);
+
+  const isMatch = await bcrypt.compare(
+    validUser.password,
+    user!.password
+  );
+
+  expect(isMatch).toBe(true);
+  });
+  
 });
