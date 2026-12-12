@@ -26,4 +26,10 @@ router.put(
   eventController.updateEvent
 );
 
+router.delete(
+  "/:id",
+  authorize(UserRole.ADMIN),
+  eventController.deleteEvent
+);
+
 export default router;

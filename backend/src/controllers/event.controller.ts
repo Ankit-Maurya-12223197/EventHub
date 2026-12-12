@@ -58,38 +58,57 @@ export class EventController {
     }
 
     async updateEvent(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  try {
-    const eventId = validateObjectId(req.params.id);
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> {
+        try {
+            const eventId = validateObjectId(req.params.id);
 
-    const result = updateEventSchema.safeParse(
-      req.body
-    );
+            const result = updateEventSchema.safeParse(
+                req.body
+            );
 
-    if (!result.success) {
-      throw new AppError(
-        400,
-        result.error.issues[0].message
-      );
+            if (!result.success) {
+                throw new AppError(
+                    400,
+                    result.error.issues[0].message
+                );
+            }
+
+            const event = await eventService.updateEvent(
+                eventId,
+                result.data
+            );
+
+            res.status(200).json({
+                success: true,
+                message: "Event updated successfully",
+                event,
+            });
+        } catch (error) {
+            next(error);
+        }
     }
 
-    const event = await eventService.updateEvent(
-      eventId,
-      result.data
-    );
+    async deleteEvent(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> {
+        try {
+            const eventId = validateObjectId(req.params.id);
 
-    res.status(200).json({
-      success: true,
-      message: "Event updated successfully",
-      event,
-    });
-  } catch (error) {
-    next(error);
-  }
-}
+            await eventService.deleteEvent(eventId);
+
+            res.status(200).json({
+                success: true,
+                message: "Event deleted successfully",
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 export const eventController = new EventController();

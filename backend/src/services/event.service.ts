@@ -78,6 +78,16 @@ export class EventService {
             throw error;
         }
     }
+
+    async deleteEvent(eventId: string): Promise<void> {
+  validateObjectId(eventId);
+
+  const event = await Event.findByIdAndDelete(eventId);
+
+  if (!event) {
+    throw new AppError(404, "Event not found");
+  }
+}
 }
 
 export const eventService = new EventService();
