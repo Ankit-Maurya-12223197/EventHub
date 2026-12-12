@@ -224,3 +224,113 @@ describe("GET /api/events", () => {
     expect(response.body.events).toEqual([]);
   });
 });
+
+describe("PUT /api/events/:id", () => {
+  let eventId: string;
+
+  beforeEach(async () => {
+    const event = await Event.create(validEvent);
+    eventId = event._id.toString();
+  });
+
+  it("should allow admin to update an event", async () => {
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        name: "Updated Tech Summit",
+        ticketPrice: 699,
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.event.name).toBe(
+      "Updated Tech Summit"
+    );
+    expect(response.body.event.ticketPrice).toBe(699);
+    expect(response.body.event.availableSeats).toBe(200);
+
+    const updatedEvent = await Event.findById(eventId);
+
+    expect(updatedEvent?.name).toBe("Updated Tech Summit");
+    expect(updatedEvent?.ticketPrice).toBe(699);
+  });
+
+  it("should reject updates by regular users", async () => {
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({
+        name: "Unauthorized Update",
+      });
+
+    expect(response.status).toBe(403);
+  });
+
+  it("should reject unauthenticated requests", async () => {
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .send({
+        name: "Updated Event",
+      });
+
+    expect(response.status).toBe(401);
+  });
+
+  it("should return 404 for a nonexistent event", async () => {
+    const response = await request(app)
+      .put("/api/events/507f1f77bcf86cd799439011")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        name: "Updated Event",
+      });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("should reject an invalid event ID", async () => {
+    const response = await request(app)
+      .put("/api/events/invalid-id")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        name: "Updated Event",
+      });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("should reject duplicate event codes", async () => {
+    await Event.create({
+      ...validEvent,
+      eventCode: "EVT002",
+    });
+
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        eventCode: "EVT002",
+      });
+
+    expect(response.status).toBe(409);
+
+    const event = await Event.findById(eventId);
+    expect(event?.eventCode).toBe("EVT001");
+  });
+
+  it.each([
+    { name: "" },
+    { ticketPrice: -100 },
+    { dateTime: "invalid-date" },
+    { dateTime: "2020-01-01T10:00:00.000Z" },
+    { availableSeats: 500 },
+    {},
+  ])("should reject invalid update data: %j", async (data) => {
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(data);
+
+    expect(response.status).toBe(400);
+  });
+});
