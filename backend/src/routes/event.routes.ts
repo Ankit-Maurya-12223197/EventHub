@@ -9,6 +9,11 @@ const router = Router();
 
 router.use(authenticate);
 
+router.get(
+  "/",
+  eventController.getUpcomingEvents
+);
+
 router.post(
   "/",
   authorize(UserRole.ADMIN),
