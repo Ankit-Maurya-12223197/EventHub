@@ -390,3 +390,134 @@ describe("DELETE /api/events/:id", () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe("POST /api/events/:id/add-seats", () => {
+  let eventId: string;
+
+  beforeEach(async () => {
+    const event = await Event.create(validEvent);
+    eventId = event._id.toString();
+  });
+
+  it("should allow admin to add seats", async () => {
+    const response = await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        seats: 50,
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.event.availableSeats).toBe(250);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.availableSeats).toBe(250);
+  });
+
+  it("should reject requests from regular users", async () => {
+    const response = await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({
+        seats: 50,
+      });
+
+    expect(response.status).toBe(403);
+  });
+
+  it("should reject unauthenticated requests", async () => {
+    const response = await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .send({
+        seats: 50,
+      });
+
+    expect(response.status).toBe(401);
+  });
+
+  it.each([
+    { seats: 0 },
+    { seats: -10 },
+    { seats: 2.5 },
+    { seats: "50" },
+    { seats: null },
+    {},
+  ])("should reject invalid seat values: %j", async (data) => {
+    const response = await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(data);
+
+    expect(response.status).toBe(400);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.availableSeats).toBe(200);
+  });
+
+  it("should return 404 for a nonexistent event", async () => {
+    const response = await request(app)
+      .post("/api/events/507f1f77bcf86cd799439011/add-seats")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        seats: 50,
+      });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("should reject an invalid event ID", async () => {
+    const response = await request(app)
+      .post("/api/events/invalid-id/add-seats")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        seats: 50,
+      });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("should handle concurrent seat additions correctly", async () => {
+    const responses = await Promise.all([
+      request(app)
+        .post(`/api/events/${eventId}/add-seats`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ seats: 50 }),
+
+      request(app)
+        .post(`/api/events/${eventId}/add-seats`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ seats: 30 }),
+    ]);
+
+    expect(responses[0].status).toBe(200);
+    expect(responses[1].status).toBe(200);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.availableSeats).toBe(280);
+  });
+
+  it("should reject seat count overflow", async () => {
+    await Event.findByIdAndUpdate(eventId, {
+      availableSeats: Number.MAX_SAFE_INTEGER,
+    });
+
+    const response = await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        seats: 1,
+      });
+
+    expect(response.status).toBe(409);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.availableSeats).toBe(
+      Number.MAX_SAFE_INTEGER
+    );
+  });
+});
