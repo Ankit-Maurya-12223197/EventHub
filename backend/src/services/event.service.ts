@@ -6,6 +6,13 @@ import {
   SearchEventInput,
 } from "../validators/event.validator";
 
+import {
+  Booking,
+  BookingStatus,
+} from "../models/booking.model";
+
+import { runInTransaction } from "../utils/transaction";
+
 import { AppError } from "../utils/AppError";
 import { validateObjectId } from "../utils/validateObjectId";
 import { isDuplicateKeyError } from "../utils/databaseError";
@@ -80,17 +87,53 @@ export class EventService {
   }
 
   // Delete Event
-  async deleteEvent(eventId: string): Promise<void> {
-    validateObjectId(eventId);
+  async deleteEvent(eventId: string) {
+  validateObjectId(eventId);
 
-    const event = await Event.findByIdAndDelete(
-      eventId
-    );
+  return runInTransaction(async (session) => {
+    const event = await Event
+      .findById(eventId)
+      .session(session);
 
     if (!event) {
-      throw new AppError(404, "Event not found");
+      throw new AppError(
+        404,
+        "Event not found"
+      );
     }
-  }
+
+    const existingBooking = await Booking
+      .exists({
+        eventId: event._id,
+      })
+      .session(session);
+
+    if (existingBooking) {
+      throw new AppError(
+        409,
+        "Cannot delete an event with existing bookings"
+      );
+    }
+
+    const deletedEvent = await Event.findOneAndDelete(
+      {
+        _id: eventId,
+      },
+      {
+        session,
+      }
+    );
+
+    if (!deletedEvent) {
+      throw new AppError(
+        404,
+        "Event not found"
+      );
+    }
+
+    return deletedEvent;
+  });
+}
 
   // Add Seats
   async addSeats(
