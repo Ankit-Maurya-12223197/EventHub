@@ -6,6 +6,11 @@ import { User, UserRole } from "../src/models/user.model";
 import { Event } from "../src/models/event.model";
 
 import {
+  Booking,
+  BookingStatus,
+} from "../src/models/booking.model";
+
+import {
   connectTestDB,
   clearTestDB,
   disconnectTestDB,
@@ -752,5 +757,119 @@ describe("GET /api/events/search", () => {
       .set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(400);
+  });
+});
+
+describe("Event deletion integrity", () => {
+  let eventId: string;
+
+  beforeEach(async () => {
+    const event = await Event.create({
+      ...validEvent,
+      dateTime: new Date(Date.now() + 86400000),
+      availableSeats: 10,
+    });
+
+    eventId = event._id.toString();
+  });
+
+  it("should allow deleting an event without bookings", async () => {
+    const response = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(200);
+
+    const event = await Event.findById(eventId);
+
+    expect(event).toBeNull();
+  });
+
+  it("should prevent deleting an event with confirmed bookings", async () => {
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 3 })
+      .expect(201);
+
+    const response = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(409);
+
+    const event = await Event.findById(eventId);
+
+    expect(event).not.toBeNull();
+    expect(event?.availableSeats).toBe(7);
+
+    expect(
+      await Booking.countDocuments({ eventId })
+    ).toBe(1);
+  });
+
+  it("should prevent deleting an event with cancelled bookings", async () => {
+    const bookingResponse = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 3 })
+      .expect(201);
+
+    const bookingId = bookingResponse.body.booking._id;
+
+    await request(app)
+      .post(`/api/bookings/${bookingId}/cancel`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .expect(200);
+
+    const response = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(409);
+
+    const event = await Event.findById(eventId);
+    const booking = await Booking.findById(bookingId);
+
+    expect(event).not.toBeNull();
+    expect(event?.availableSeats).toBe(10);
+
+    expect(booking?.status).toBe(
+      BookingStatus.CANCELLED
+    );
+  });
+
+  it("should prevent orphaned bookings during concurrent deletion and booking", async () => {
+    const [bookingResponse, deletionResponse] =
+      await Promise.all([
+        request(app)
+          .post(`/api/events/${eventId}/book`)
+          .set("Authorization", `Bearer ${userToken}`)
+          .send({ tickets: 3 }),
+
+        request(app)
+          .delete(`/api/events/${eventId}`)
+          .set("Authorization", `Bearer ${adminToken}`),
+      ]);
+
+    const event = await Event.findById(eventId);
+
+    const bookings = await Booking.find({
+      eventId,
+    });
+
+    if (bookingResponse.status === 201) {
+      expect(deletionResponse.status).toBe(409);
+
+      expect(event).not.toBeNull();
+      expect(event?.availableSeats).toBe(7);
+      expect(bookings).toHaveLength(1);
+    } else {
+      expect(bookingResponse.status).toBe(404);
+      expect(deletionResponse.status).toBe(200);
+
+      expect(event).toBeNull();
+      expect(bookings).toHaveLength(0);
+    }
   });
 });
