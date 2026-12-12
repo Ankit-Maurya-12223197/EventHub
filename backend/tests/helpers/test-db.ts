@@ -3,6 +3,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 import { User } from "../../src/models/user.model";
 import { Event } from "../../src/models/event.model";
+import { Booking } from "../../src/models/booking.model";
 
 let mongoServer: MongoMemoryReplSet | undefined;
 
@@ -21,8 +22,9 @@ export const connectTestDB = async (): Promise<void> => {
 
   await mongoose.connect(mongoServer.getUri());
 
-  await User.init();
-  await Event.init();
+await User.init();
+await Event.init();
+await Booking.init();
 
   console.log("Test MongoDB replica set connected");
 };

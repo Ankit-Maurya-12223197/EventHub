@@ -4,24 +4,21 @@ import { connectDB } from "./config/db";
 
 import { User } from "./models/user.model";
 import { Event } from "./models/event.model";
-
+import { Booking } from "./models/booking.model";
 
 const startServer = async (): Promise<void> => {
   try {
     await connectDB();
 
-// Initialize database indexes
     await User.init();
     await Event.init();
+    await Booking.init();
 
     app.listen(env.PORT, () => {
-      console.log(
-        `EventHub server running on http://localhost:${env.PORT}`
-      );
+      console.log(`Server running on port ${env.PORT}`);
     });
   } catch (error) {
     console.error("Failed to start server:", error);
-
     process.exit(1);
   }
 };
