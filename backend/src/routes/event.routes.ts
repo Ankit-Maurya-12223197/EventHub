@@ -32,4 +32,10 @@ router.delete(
   eventController.deleteEvent
 );
 
+router.post(
+  "/:id/add-seats",
+  authorize(UserRole.ADMIN),
+  eventController.addSeats
+);
+
 export default router;

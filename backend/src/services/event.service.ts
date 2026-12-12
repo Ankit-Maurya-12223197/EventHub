@@ -88,6 +88,54 @@ export class EventService {
     throw new AppError(404, "Event not found");
   }
 }
+
+async addSeats(
+  eventId: string,
+  seats: number
+) {
+  validateObjectId(eventId);
+
+  if (!Number.isSafeInteger(seats) || seats <= 0) {
+    throw new AppError(
+      400,
+      "Seats must be a positive integer"
+    );
+  }
+
+  const event = await Event.findOneAndUpdate(
+    {
+      _id: eventId,
+      availableSeats: {
+        $lte: Number.MAX_SAFE_INTEGER - seats,
+      },
+    },
+    {
+      $inc: {
+        availableSeats: seats,
+      },
+    },
+    {
+      new: true,
+    }
+  );
+
+  if (!event) {
+    const eventExists = await Event.exists({
+      _id: eventId,
+    });
+
+    if (!eventExists) {
+      throw new AppError(404, "Event not found");
+    }
+
+    throw new AppError(
+      409,
+      "Seat count exceeds the allowed limit"
+    );
+  }
+
+  return event;
+}
 }
 
 export const eventService = new EventService();
