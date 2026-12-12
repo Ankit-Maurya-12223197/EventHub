@@ -15,4 +15,10 @@ router.get(
   bookingController.getMyBookings
 );
 
+// Cancel booking
+router.post(
+  "/:id/cancel",
+  bookingController.cancelBooking
+);
+
 export default router;

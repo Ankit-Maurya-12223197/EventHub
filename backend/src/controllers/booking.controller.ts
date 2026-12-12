@@ -57,31 +57,63 @@ export class BookingController {
   }
 
   async getMyBookings(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  try {
-    if (!req.user) {
-      throw new AppError(
-        401,
-        "Authentication required"
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError(
+          401,
+          "Authentication required"
+        );
+      }
+
+      const bookings = await bookingService.getMyBookings(
+        req.user.id
       );
+
+      res.status(200).json({
+        success: true,
+        count: bookings.length,
+        bookings,
+      });
+    } catch (error) {
+      next(error);
     }
-
-    const bookings = await bookingService.getMyBookings(
-      req.user.id
-    );
-
-    res.status(200).json({
-      success: true,
-      count: bookings.length,
-      bookings,
-    });
-  } catch (error) {
-    next(error);
   }
-}
+
+  async cancelBooking(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new AppError(
+          401,
+          "Authentication required"
+        );
+      }
+
+      const bookingId = validateObjectId(
+        req.params.id
+      );
+
+      const booking = await bookingService.cancelBooking(
+        req.user.id,
+        bookingId
+      );
+
+      res.status(200).json({
+        success: true,
+        message: "Booking cancelled successfully",
+        booking,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const bookingController =

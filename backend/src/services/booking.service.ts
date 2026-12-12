@@ -126,23 +126,146 @@ export class BookingService {
   }
 
   async getMyBookings(userId: string) {
-  validateObjectId(userId);
+    validateObjectId(userId);
 
-  const bookings = await Booking.find({
-    userId,
-  })
-    .populate(
-      "eventId",
-      "eventCode name venue category dateTime ticketPrice availableSeats"
-    )
-    .sort({
-      bookingTime: -1,
-      _id: -1,
+    const bookings = await Booking.find({
+      userId,
     })
-    .lean();
+      .populate(
+        "eventId",
+        "eventCode name venue category dateTime ticketPrice availableSeats"
+      )
+      .sort({
+        bookingTime: -1,
+        _id: -1,
+      })
+      .lean();
 
-  return bookings;
-}
+    return bookings;
+  }
+
+  async cancelBooking(
+    userId: string,
+    bookingId: string
+  ) {
+    validateObjectId(userId);
+    validateObjectId(bookingId);
+
+    return runInTransaction(async (session) => {
+      const now = new Date();
+
+      // 1. Find the booking
+      const booking = await Booking
+        .findById(bookingId)
+        .session(session);
+
+      if (!booking) {
+        throw new AppError(
+          404,
+          "Booking not found"
+        );
+      }
+
+      // 2. Verify booking ownership
+      if (booking.userId.toString() !== userId) {
+        throw new AppError(
+          403,
+          "You can only cancel your own bookings"
+        );
+      }
+
+      // 3. Check current booking status
+      if (booking.status !== BookingStatus.CONFIRMED) {
+        throw new AppError(
+          409,
+          "Booking has already been cancelled"
+        );
+      }
+
+      // 4. Atomically restore event seats
+      const event = await Event.findOneAndUpdate(
+        {
+          _id: booking.eventId,
+
+          dateTime: {
+            $gt: now,
+          },
+
+          availableSeats: {
+            $lte: Number.MAX_SAFE_INTEGER - booking.tickets,
+          },
+        },
+        {
+          $inc: {
+            availableSeats: booking.tickets,
+          },
+        },
+        {
+          new: true,
+          session,
+        }
+      );
+
+      // 5. Determine why seat restoration failed
+      if (!event) {
+        const existingEvent = await Event
+          .findById(booking.eventId)
+          .session(session);
+
+        if (!existingEvent) {
+          throw new AppError(
+            409,
+            "Associated event no longer exists"
+          );
+        }
+
+        if (
+          existingEvent.dateTime.getTime() <=
+          now.getTime()
+        ) {
+          throw new AppError(
+            409,
+            "Cannot cancel booking after the event has started"
+          );
+        }
+
+        throw new AppError(
+          409,
+          "Seat count exceeds the allowed limit"
+        );
+      }
+
+      // 6. Atomically update booking status
+      const cancelledBooking = await Booking.findOneAndUpdate(
+        {
+          _id: bookingId,
+          userId,
+          status: BookingStatus.CONFIRMED,
+        },
+        {
+          $set: {
+            status: BookingStatus.CANCELLED,
+            cancelledAt: now,
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        }
+      );
+
+      if (!cancelledBooking) {
+        throw new AppError(
+          409,
+          "Booking has already been cancelled"
+        );
+      }
+
+      // 7. Return cancelled booking
+      return cancelledBooking;
+    });
+  }
 }
 
 export const bookingService = new BookingService();
