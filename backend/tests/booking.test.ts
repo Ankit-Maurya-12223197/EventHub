@@ -347,3 +347,141 @@ describe("POST /api/events/:id/book", () => {
     expect(await Booking.countDocuments()).toBe(0);
   });
 });
+
+describe("GET /api/bookings/me", () => {
+  it("should return authenticated user's bookings", async () => {
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 3 })
+      .expect(201);
+
+    const response = await request(app)
+      .get("/api/bookings/me")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.count).toBe(1);
+    expect(response.body.bookings).toHaveLength(1);
+
+    expect(response.body.bookings[0].tickets).toBe(3);
+    expect(response.body.bookings[0].totalPrice).toBe(1497);
+    expect(response.body.bookings[0].userId).toBe(userId);
+  });
+
+  it("should not return another user's bookings", async () => {
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 2 })
+      .expect(201);
+
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${secondUserToken}`)
+      .send({ tickets: 3 })
+      .expect(201);
+
+    const response = await request(app)
+      .get("/api/bookings/me")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.bookings).toHaveLength(1);
+    expect(response.body.bookings[0].tickets).toBe(2);
+    expect(response.body.bookings[0].userId).toBe(userId);
+  });
+
+  it("should return populated event details", async () => {
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 2 })
+      .expect(201);
+
+    const response = await request(app)
+      .get("/api/bookings/me")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+
+    const event = response.body.bookings[0].eventId;
+
+    expect(event._id).toBe(eventId);
+    expect(event.eventCode).toBe("EVT001");
+    expect(event.name).toBe("Tech Innovation Summit");
+    expect(event.venue).toBe("New Delhi");
+    expect(event.category).toBe("Technology");
+  });
+
+  it("should return an empty array when user has no bookings", async () => {
+    const response = await request(app)
+      .get("/api/bookings/me")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.count).toBe(0);
+    expect(response.body.bookings).toEqual([]);
+  });
+
+  it("should include cancelled bookings", async () => {
+    await Booking.create({
+      userId,
+      eventId,
+      tickets: 2,
+      ticketPrice: 499,
+      totalPrice: 998,
+      status: BookingStatus.CANCELLED,
+      cancelledAt: new Date(),
+    });
+
+    const response = await request(app)
+      .get("/api/bookings/me")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.bookings).toHaveLength(1);
+
+    expect(response.body.bookings[0].status).toBe(
+      BookingStatus.CANCELLED
+    );
+  });
+
+  it("should return bookings in newest-first order", async () => {
+    await Booking.create([
+      {
+        userId,
+        eventId,
+        tickets: 1,
+        ticketPrice: 499,
+        totalPrice: 499,
+        bookingTime: new Date(Date.now() - 60000),
+      },
+      {
+        userId,
+        eventId,
+        tickets: 2,
+        ticketPrice: 499,
+        totalPrice: 998,
+        bookingTime: new Date(),
+      },
+    ]);
+
+    const response = await request(app)
+      .get("/api/bookings/me")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.bookings).toHaveLength(2);
+    expect(response.body.bookings[0].tickets).toBe(2);
+    expect(response.body.bookings[1].tickets).toBe(1);
+  });
+
+  it("should reject unauthenticated requests", async () => {
+    const response = await request(app)
+      .get("/api/bookings/me");
+
+    expect(response.status).toBe(401);
+  });
+});
