@@ -1,15 +1,22 @@
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+
 import { User } from "../../src/models/user.model";
 import { Event } from "../../src/models/event.model";
 
-let mongoServer: MongoMemoryServer | undefined;
+let mongoServer: MongoMemoryReplSet | undefined;
 
 export const connectTestDB = async (): Promise<void> => {
-  mongoServer = await MongoMemoryServer.create({
-    instance: {
-      launchTimeout: 60000,
+  mongoServer = await MongoMemoryReplSet.create({
+    replSet: {
+      count: 1,
+      storageEngine: "wiredTiger",
     },
+    instanceOpts: [
+      {
+        launchTimeout: 60000,
+      },
+    ],
   });
 
   await mongoose.connect(mongoServer.getUri());
@@ -17,7 +24,7 @@ export const connectTestDB = async (): Promise<void> => {
   await User.init();
   await Event.init();
 
-  console.log("Test MongoDB connected successfully");
+  console.log("Test MongoDB replica set connected");
 };
 
 export const clearTestDB = async (): Promise<void> => {
