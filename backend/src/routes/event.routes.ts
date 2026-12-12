@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import { eventController } from "../controllers/event.controller";
+import { bookingController } from "../controllers/booking.controller";
 
 import { authenticate } from "../middleware/auth.middleware";
 import { authorize } from "../middleware/authorize.middleware";
@@ -9,10 +10,10 @@ import { UserRole } from "../models/user.model";
 
 const router = Router();
 
-// All event routes require authentication
+// Authentication required for all routes
 router.use(authenticate);
 
-// Search and filter events
+// Search events
 router.get(
   "/search",
   eventController.searchEvents
@@ -50,6 +51,12 @@ router.post(
   "/:id/add-seats",
   authorize(UserRole.ADMIN),
   eventController.addSeats
+);
+
+// Book tickets
+router.post(
+  "/:id/book",
+  bookingController.bookTickets
 );
 
 export default router;
