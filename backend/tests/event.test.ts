@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 
 import app from "../src/app";
 import { User, UserRole } from "../src/models/user.model";
+import { Event } from "../src/models/event.model";
 
 import {
   connectTestDB,
@@ -143,5 +144,83 @@ describe("POST /api/events", () => {
       });
 
     expect(response.status).toBe(400);
+  });
+});
+
+describe("GET /api/events", () => {
+  beforeEach(async () => {
+    await Event.create([
+      {
+        ...validEvent,
+        eventCode: "FUTURE001",
+        dateTime: new Date(Date.now() + 86400000),
+      },
+      {
+        ...validEvent,
+        eventCode: "FUTURE002",
+        dateTime: new Date(Date.now() + 172800000),
+      },
+      {
+        ...validEvent,
+        eventCode: "PAST001",
+        dateTime: new Date(Date.now() - 86400000),
+      },
+    ]);
+  });
+
+  it("should return upcoming events only", async () => {
+    const response = await request(app)
+      .get("/api/events")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.events).toHaveLength(2);
+
+    expect(
+      response.body.events.map(
+        (event: { eventCode: string }) => event.eventCode
+      )
+    ).not.toContain("PAST001");
+  });
+
+  it("should return events sorted by date", async () => {
+    const response = await request(app)
+      .get("/api/events")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.events[0].eventCode)
+      .toBe("FUTURE001");
+
+    expect(response.body.events[1].eventCode)
+      .toBe("FUTURE002");
+  });
+
+  it("should allow administrators to view events", async () => {
+    const response = await request(app)
+      .get("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(200);
+  });
+
+  it("should reject unauthenticated requests", async () => {
+    const response = await request(app)
+      .get("/api/events");
+
+    expect(response.status).toBe(401);
+  });
+
+  it("should return an empty array when no events exist", async () => {
+    await Event.deleteMany({});
+
+    const response = await request(app)
+      .get("/api/events")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toEqual([]);
   });
 });
