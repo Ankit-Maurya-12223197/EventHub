@@ -1005,3 +1005,60 @@ describe("Event update integrity", () => {
     expect(response.status).toBe(200);
   });
 });
+
+describe("Event ticket price validation", () => {
+  it.each([
+    499.999,
+    0.001,
+    100.123,
+    Number.MAX_SAFE_INTEGER,
+  ])("should reject invalid ticket price: %s", async (price) => {
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        ...validEvent,
+        ticketPrice: price,
+      });
+
+    expect(response.status).toBe(400);
+  });
+
+  it.each([
+    0,
+    499,
+    499.5,
+    499.99,
+  ])("should accept valid ticket price: %s", async (price) => {
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        ...validEvent,
+        ticketPrice: price,
+      });
+
+    expect(response.status).toBe(201);
+
+    expect(response.body.event.ticketPrice).toBe(price);
+  });
+
+  it("should reject invalid ticket price during update", async () => {
+    const event = await Event.create(validEvent);
+
+    const response = await request(app)
+      .put(`/api/events/${event._id}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        ticketPrice: 499.999,
+      });
+
+    expect(response.status).toBe(400);
+
+    const updatedEvent = await Event.findById(event._id);
+
+    expect(updatedEvent?.ticketPrice).toBe(
+      validEvent.ticketPrice
+    );
+  });
+});
