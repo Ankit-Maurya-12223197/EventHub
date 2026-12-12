@@ -1,4 +1,21 @@
 import { z } from "zod";
+import {
+  isValidMoney,
+  MAX_TICKET_PRICE,
+} from "../utils/money";
+
+const ticketPriceSchema = z
+  .number()
+  .finite()
+  .min(0, "Ticket price cannot be negative")
+  .max(
+    MAX_TICKET_PRICE,
+    "Ticket price exceeds the allowed limit"
+  )
+  .refine(
+    isValidMoney,
+    "Ticket price must have at most two decimal places"
+  );
 
 export const createEventSchema = z
   .object({
@@ -36,10 +53,7 @@ export const createEventSchema = z
         "Event date must be in the future"
       ),
 
-    ticketPrice: z
-      .number()
-      .finite()
-      .min(0, "Ticket price cannot be negative"),
+    ticketPrice: ticketPriceSchema,
 
     availableSeats: z
       .number()

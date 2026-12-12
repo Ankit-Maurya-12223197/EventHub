@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from "mongoose";
+import { isValidMoney } from "../utils/money";
 
 export interface IEvent extends Document {
   eventCode: string;
@@ -49,6 +50,10 @@ const eventSchema = new Schema<IEvent>(
       type: Number,
       required: true,
       min: 0,
+      validate: {
+        validator: isValidMoney,
+        message: "Invalid ticket price",
+      },
     },
 
     availableSeats: {
