@@ -124,6 +124,25 @@ export class BookingService {
       return booking;
     });
   }
+
+  async getMyBookings(userId: string) {
+  validateObjectId(userId);
+
+  const bookings = await Booking.find({
+    userId,
+  })
+    .populate(
+      "eventId",
+      "eventCode name venue category dateTime ticketPrice availableSeats"
+    )
+    .sort({
+      bookingTime: -1,
+      _id: -1,
+    })
+    .lean();
+
+  return bookings;
+}
 }
 
 export const bookingService = new BookingService();

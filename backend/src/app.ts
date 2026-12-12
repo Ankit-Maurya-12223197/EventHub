@@ -6,6 +6,7 @@ import authRoutes from "./routes/auth.routes";
 import { errorHandler } from "./middleware/error.middleware";
 import { AppError } from "./utils/AppError";
 import eventRoutes from "./routes/event.routes";
+import bookingRoutes from "./routes/booking.routes";
 
 const app = express();
 
@@ -26,8 +27,12 @@ app.get("/api/health", (_req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+
 app.use("/api/admin", adminRoutes);
+
 app.use("/api/events", eventRoutes);
+
+app.use("/api/bookings", bookingRoutes);
 
 // Handle unknown routes
 app.use((_req, _res, next) => {
