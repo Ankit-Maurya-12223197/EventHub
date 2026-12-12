@@ -66,7 +66,10 @@ const eventSchema = new Schema<IEvent>(
   }
 );
 
-eventSchema.index({ dateTime: 1 });
+eventSchema.index({
+  dateTime: 1,
+  _id: 1,
+});
 
 export const Event = mongoose.model<IEvent>(
   "Event",
