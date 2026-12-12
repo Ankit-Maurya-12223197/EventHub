@@ -102,6 +102,7 @@ bookingSchema.index({
 // Find bookings associated with an event
 bookingSchema.index({
   eventId: 1,
+  status: 1,
 });
 
 export const Booking = mongoose.model<IBooking>(

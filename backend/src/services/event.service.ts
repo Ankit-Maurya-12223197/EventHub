@@ -52,13 +52,50 @@ export class EventService {
 
   // Update Event
   async updateEvent(
-    eventId: string,
-    data: UpdateEventInput
-  ) {
-    validateObjectId(eventId);
+  eventId: string,
+  data: UpdateEventInput
+) {
+  validateObjectId(eventId);
 
-    try {
-      const event = await Event.findByIdAndUpdate(
+  try {
+    return await runInTransaction(async (session) => {
+      const event = await Event
+        .findById(eventId)
+        .session(session);
+
+      if (!event) {
+        throw new AppError(
+          404,
+          "Event not found"
+        );
+      }
+
+      const isDateChanged =
+        data.dateTime !== undefined &&
+        data.dateTime.getTime() !==
+          event.dateTime.getTime();
+
+      const isVenueChanged =
+        data.venue !== undefined &&
+        data.venue !== event.venue;
+
+      if (isDateChanged || isVenueChanged) {
+        const confirmedBooking = await Booking
+          .exists({
+            eventId: event._id,
+            status: BookingStatus.CONFIRMED,
+          })
+          .session(session);
+
+        if (confirmedBooking) {
+          throw new AppError(
+            409,
+            "Cannot change event date or venue while confirmed bookings exist"
+          );
+        }
+      }
+
+      const updatedEvent = await Event.findByIdAndUpdate(
         eventId,
         {
           $set: data,
@@ -66,25 +103,35 @@ export class EventService {
         {
           new: true,
           runValidators: true,
+          session,
         }
       );
 
-      if (!event) {
-        throw new AppError(404, "Event not found");
-      }
-
-      return event;
-    } catch (error) {
-      if (isDuplicateKeyError(error)) {
+      if (!updatedEvent) {
         throw new AppError(
-          409,
-          "Event code already exists"
+          404,
+          "Event not found"
         );
       }
 
-      throw error;
+      return updatedEvent;
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === 11000
+    ) {
+      throw new AppError(
+        409,
+        "Event code already exists"
+      );
     }
+
+    throw error;
   }
+}
 
   // Delete Event
   async deleteEvent(eventId: string) {
