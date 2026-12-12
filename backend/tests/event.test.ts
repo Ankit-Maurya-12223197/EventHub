@@ -334,3 +334,59 @@ describe("PUT /api/events/:id", () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe("DELETE /api/events/:id", () => {
+  let eventId: string;
+
+  beforeEach(async () => {
+    const event = await Event.create(validEvent);
+    eventId = event._id.toString();
+  });
+
+  it("should allow admin to delete an event", async () => {
+    const response = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+
+    const deletedEvent = await Event.findById(eventId);
+
+    expect(deletedEvent).toBeNull();
+  });
+
+  it("should reject deletion by regular users", async () => {
+    const response = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(403);
+
+    const event = await Event.findById(eventId);
+    expect(event).not.toBeNull();
+  });
+
+  it("should reject unauthenticated requests", async () => {
+    const response = await request(app)
+      .delete(`/api/events/${eventId}`);
+
+    expect(response.status).toBe(401);
+  });
+
+  it("should return 404 for a nonexistent event", async () => {
+    const response = await request(app)
+      .delete("/api/events/507f1f77bcf86cd799439011")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(404);
+  });
+
+  it("should reject an invalid event ID", async () => {
+    const response = await request(app)
+      .delete("/api/events/invalid-id")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(400);
+  });
+});
