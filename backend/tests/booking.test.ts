@@ -726,3 +726,128 @@ describe("POST /api/bookings/:id/cancel", () => {
     );
   });
 });
+
+describe("Booking lifecycle integrity", () => {
+  it("should restore the original inventory after multiple cancellations", async () => {
+    const firstResponse = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 3 })
+      .expect(201);
+
+    const secondResponse = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${secondUserToken}`)
+      .send({ tickets: 4 })
+      .expect(201);
+
+    let event = await Event.findById(eventId);
+
+    expect(event?.availableSeats).toBe(3);
+
+    await request(app)
+      .post(
+        `/api/bookings/${firstResponse.body.booking._id}/cancel`
+      )
+      .set("Authorization", `Bearer ${userToken}`)
+      .expect(200);
+
+    await request(app)
+      .post(
+        `/api/bookings/${secondResponse.body.booking._id}/cancel`
+      )
+      .set("Authorization", `Bearer ${secondUserToken}`)
+      .expect(200);
+
+    event = await Event.findById(eventId);
+
+    expect(event?.availableSeats).toBe(10);
+
+    expect(
+      await Booking.countDocuments({
+        eventId,
+        status: BookingStatus.CANCELLED,
+      })
+    ).toBe(2);
+  });
+
+  it("should maintain correct inventory during concurrent booking and cancellation", async () => {
+    const initialBooking = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 4 })
+      .expect(201);
+
+    const bookingId = initialBooking.body.booking._id;
+
+    const [bookingResponse, cancellationResponse] =
+      await Promise.all([
+        request(app)
+          .post(`/api/events/${eventId}/book`)
+          .set("Authorization", `Bearer ${secondUserToken}`)
+          .send({ tickets: 3 }),
+
+        request(app)
+          .post(`/api/bookings/${bookingId}/cancel`)
+          .set("Authorization", `Bearer ${userToken}`),
+      ]);
+
+    expect(bookingResponse.status).toBe(201);
+    expect(cancellationResponse.status).toBe(200);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.availableSeats).toBe(7);
+
+    expect(
+      await Booking.countDocuments({
+        eventId,
+        status: BookingStatus.CONFIRMED,
+      })
+    ).toBe(1);
+
+    expect(
+      await Booking.countDocuments({
+        eventId,
+        status: BookingStatus.CANCELLED,
+      })
+    ).toBe(1);
+  });
+
+  it("should preserve inventory after a failed booking followed by a valid booking", async () => {
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 15 })
+      .expect(409);
+
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 5 })
+      .expect(201);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.availableSeats).toBe(5);
+
+    expect(
+      await Booking.countDocuments({ eventId })
+    ).toBe(1);
+  });
+
+  it("should preserve decimal ticket prices correctly", async () => {
+    await Event.findByIdAndUpdate(eventId, {
+      ticketPrice: 19.99,
+    });
+
+    const response = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 3 })
+      .expect(201);
+
+    expect(response.body.booking.ticketPrice).toBe(19.99);
+    expect(response.body.booking.totalPrice).toBe(59.97);
+  });
+});
