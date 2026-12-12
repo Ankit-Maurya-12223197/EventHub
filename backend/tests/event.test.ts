@@ -521,3 +521,236 @@ describe("POST /api/events/:id/add-seats", () => {
     );
   });
 });
+
+describe("GET /api/events/search", () => {
+  beforeEach(async () => {
+    await Event.create([
+      {
+        ...validEvent,
+        eventCode: "TECH001",
+        name: "Tech Innovation Summit",
+        venue: "New Delhi",
+        category: "Technology",
+        ticketPrice: 499,
+        dateTime: new Date(Date.now() + 86400000),
+      },
+      {
+        ...validEvent,
+        eventCode: "TECH002",
+        name: "AI Developer Conference",
+        venue: "Bangalore",
+        category: "Technology",
+        ticketPrice: 999,
+        dateTime: new Date(Date.now() + 172800000),
+      },
+      {
+        ...validEvent,
+        eventCode: "MUSIC001",
+        name: "Music Festival",
+        venue: "Mumbai",
+        category: "Music",
+        ticketPrice: 1499,
+        dateTime: new Date(Date.now() + 259200000),
+      },
+      {
+        ...validEvent,
+        eventCode: "SPORT001",
+        name: "Cricket Championship",
+        venue: "New Delhi",
+        category: "Sports",
+        ticketPrice: 799,
+        dateTime: new Date(Date.now() + 345600000),
+      },
+      {
+        ...validEvent,
+        eventCode: "PAST001",
+        name: "Past Tech Conference",
+        venue: "New Delhi",
+        category: "Technology",
+        ticketPrice: 299,
+        dateTime: new Date(Date.now() - 86400000),
+      },
+    ]);
+  });
+
+  it("should return upcoming events without filters", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.events).toHaveLength(4);
+  });
+
+  it("should search by event name", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({ name: "innovation" })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toHaveLength(1);
+    expect(response.body.events[0].eventCode).toBe("TECH001");
+  });
+
+  it("should perform case-insensitive search", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({ name: "TECH" })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toHaveLength(1);
+    expect(response.body.events[0].eventCode).toBe("TECH001");
+  });
+
+  it("should search by venue", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({ venue: "Delhi" })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toHaveLength(2);
+  });
+
+  it("should filter by category", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({ category: "technology" })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toHaveLength(2);
+  });
+
+  it("should filter by ticket price range", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({
+        minPrice: 500,
+        maxPrice: 1000,
+      })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toHaveLength(2);
+  });
+
+  it("should filter by date range", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({
+        startDate: new Date(
+          Date.now() + 43200000
+        ).toISOString(),
+        endDate: new Date(
+          Date.now() + 216000000
+        ).toISOString(),
+      })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toHaveLength(2);
+  });
+
+  it("should support multiple filters together", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({
+        venue: "Delhi",
+        category: "Technology",
+        maxPrice: 500,
+      })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toHaveLength(1);
+    expect(response.body.events[0].eventCode).toBe("TECH001");
+  });
+
+  it("should return an empty array when no events match", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({ name: "Nonexistent Event" })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toEqual([]);
+  });
+
+  it("should support pagination", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({
+        page: 2,
+        limit: 2,
+      })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toHaveLength(2);
+    expect(response.body.events[0].eventCode).toBe("MUSIC001");
+
+    expect(response.body.pagination).toEqual({
+      page: 2,
+      limit: 2,
+      totalEvents: 4,
+      totalPages: 2,
+    });
+  });
+
+  it("should treat regex characters as literal text", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query({ name: ".*" })
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toEqual([]);
+  });
+
+  it("should allow administrators to search events", async () => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(200);
+  });
+
+  it("should reject unauthenticated requests", async () => {
+    const response = await request(app)
+      .get("/api/events/search");
+
+    expect(response.status).toBe(401);
+  });
+
+  it.each([
+    { minPrice: -100 },
+    { maxPrice: -500 },
+    { minPrice: 1000, maxPrice: 500 },
+    { minPrice: "abc" },
+    { minPrice: "" },
+    { startDate: "invalid-date" },
+    { startDate: "2027-02-30" },
+    {
+      startDate: "2027-12-31",
+      endDate: "2027-01-01",
+    },
+    { page: 0 },
+    { page: -1 },
+    { page: 1.5 },
+    { limit: 0 },
+    { limit: 101 },
+    { limit: "abc" },
+    { unknownFilter: "value" },
+  ])("should reject invalid filters: %j", async (query) => {
+    const response = await request(app)
+      .get("/api/events/search")
+      .query(query)
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(response.status).toBe(400);
+  });
+});
