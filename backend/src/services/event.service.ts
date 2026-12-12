@@ -1,6 +1,7 @@
 import { Event } from "../models/event.model";
-import { CreateEventInput } from "../validators/event.validator";
+import { CreateEventInput, UpdateEventInput, } from "../validators/event.validator";
 import { AppError } from "../utils/AppError";
+import { validateObjectId } from "../utils/validateObjectId";
 
 export class EventService {
     async createEvent(data: CreateEventInput) {
@@ -36,6 +37,46 @@ export class EventService {
         });
 
         return events;
+    }
+
+    async updateEvent(
+        eventId: string,
+        data: UpdateEventInput
+    ) {
+        validateObjectId(eventId);
+
+        try {
+            const event = await Event.findByIdAndUpdate(
+                eventId,
+                {
+                    $set: data,
+                },
+                {
+                    new: true,
+                    runValidators: true,
+                }
+            );
+
+            if (!event) {
+                throw new AppError(404, "Event not found");
+            }
+
+            return event;
+        } catch (error) {
+            if (
+                typeof error === "object" &&
+                error !== null &&
+                "code" in error &&
+                error.code === 11000
+            ) {
+                throw new AppError(
+                    409,
+                    "Event code already exists"
+                );
+            }
+
+            throw error;
+        }
     }
 }
 

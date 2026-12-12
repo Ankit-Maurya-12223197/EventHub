@@ -20,4 +20,10 @@ router.post(
   eventController.createEvent
 );
 
+router.put(
+  "/:id",
+  authorize(UserRole.ADMIN),
+  eventController.updateEvent
+);
+
 export default router;

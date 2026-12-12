@@ -52,3 +52,17 @@ export const createEventSchema = z
 export type CreateEventInput = z.infer<
   typeof createEventSchema
 >;
+
+export const updateEventSchema = createEventSchema
+  .omit({
+    availableSeats: true,
+  })
+  .partial()
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    "At least one field must be provided"
+  );
+
+export type UpdateEventInput = z.infer<
+  typeof updateEventSchema
+>;
