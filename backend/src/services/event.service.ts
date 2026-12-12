@@ -1,13 +1,17 @@
-import { Event } from "../models/event.model";
+import { Event, IEvent } from "../models/event.model";
 
 import {
   CreateEventInput,
   UpdateEventInput,
+  SearchEventInput,
 } from "../validators/event.validator";
 
 import { AppError } from "../utils/AppError";
 import { validateObjectId } from "../utils/validateObjectId";
 import { isDuplicateKeyError } from "../utils/databaseError";
+
+import type { QueryFilter } from "mongoose";
+import { escapeRegex } from "../utils/escapeRegex";
 
 export class EventService {
 
@@ -136,6 +140,104 @@ export class EventService {
 
     return event;
   }
+
+  async searchEvents(filters: SearchEventInput) {
+  const query: QueryFilter<IEvent> = {};
+
+  // Return upcoming events only
+  const dateRange: {
+    $gt: Date;
+    $gte?: Date;
+    $lte?: Date;
+  } = {
+    $gt: new Date(),
+  };
+
+  // Search by event name
+  if (filters.name) {
+    query.name = {
+      $regex: escapeRegex(filters.name),
+      $options: "i",
+    };
+  }
+
+  // Search by venue
+  if (filters.venue) {
+    query.venue = {
+      $regex: escapeRegex(filters.venue),
+      $options: "i",
+    };
+  }
+
+  // Filter by exact category (case-insensitive)
+  if (filters.category) {
+    query.category = {
+      $regex: `^${escapeRegex(filters.category)}$`,
+      $options: "i",
+    };
+  }
+
+  // Filter by price range
+  if (
+    filters.minPrice !== undefined ||
+    filters.maxPrice !== undefined
+  ) {
+    const priceRange: {
+      $gte?: number;
+      $lte?: number;
+    } = {};
+
+    if (filters.minPrice !== undefined) {
+      priceRange.$gte = filters.minPrice;
+    }
+
+    if (filters.maxPrice !== undefined) {
+      priceRange.$lte = filters.maxPrice;
+    }
+
+    query.ticketPrice = priceRange;
+  }
+
+  // Filter by date range
+  if (filters.startDate) {
+    dateRange.$gte = filters.startDate;
+  }
+
+  if (filters.endDate) {
+    dateRange.$lte = filters.endDate;
+  }
+
+  query.dateTime = dateRange;
+
+  // Pagination
+  const { page, limit } = filters;
+
+  const skip = (page - 1) * limit;
+
+  // Execute both database queries concurrently
+  const [events, totalEvents] = await Promise.all([
+    Event.find(query)
+      .sort({
+        dateTime: 1,
+        _id: 1,
+      })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    Event.countDocuments(query),
+  ]);
+
+  return {
+    events,
+    pagination: {
+      page,
+      limit,
+      totalEvents,
+      totalPages: Math.ceil(totalEvents / limit),
+    },
+  };
+}
 }
 
 export const eventService = new EventService();

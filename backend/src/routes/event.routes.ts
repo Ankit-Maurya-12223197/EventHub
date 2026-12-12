@@ -12,6 +12,12 @@ const router = Router();
 // All event routes require authentication
 router.use(authenticate);
 
+// Search and filter events
+router.get(
+  "/search",
+  eventController.searchEvents
+);
+
 // Get upcoming events
 router.get(
   "/",
