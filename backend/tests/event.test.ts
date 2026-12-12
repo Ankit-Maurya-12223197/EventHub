@@ -873,3 +873,135 @@ describe("Event deletion integrity", () => {
     }
   });
 });
+
+describe("Event update integrity", () => {
+  let eventId: string;
+  let bookingId: string;
+
+  beforeEach(async () => {
+    const event = await Event.create({
+      ...validEvent,
+      dateTime: new Date(Date.now() + 86400000),
+      ticketPrice: 499,
+      availableSeats: 10,
+    });
+
+    eventId = event._id.toString();
+
+    const response = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 3 })
+      .expect(201);
+
+    bookingId = response.body.booking._id;
+  });
+
+  it("should prevent rescheduling an event with confirmed bookings", async () => {
+    const originalEvent = await Event.findById(eventId);
+
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        dateTime: new Date(
+          Date.now() + 172800000
+        ).toISOString(),
+      });
+
+    expect(response.status).toBe(409);
+
+    const updatedEvent = await Event.findById(eventId);
+
+    expect(updatedEvent?.dateTime.getTime()).toBe(
+      originalEvent?.dateTime.getTime()
+    );
+  });
+
+  it("should prevent changing venue with confirmed bookings", async () => {
+    const originalEvent = await Event.findById(eventId);
+
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        venue: "Mumbai",
+      });
+
+    expect(response.status).toBe(409);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.venue).toBe(originalEvent?.venue);
+  });
+
+  it("should allow updating ticket price without changing booking price", async () => {
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        ticketPrice: 799,
+      });
+
+    expect(response.status).toBe(200);
+
+    const event = await Event.findById(eventId);
+    const booking = await Booking.findById(bookingId);
+
+    expect(event?.ticketPrice).toBe(799);
+    expect(booking?.ticketPrice).toBe(499);
+    expect(booking?.totalPrice).toBe(1497);
+  });
+
+  it("should allow rescheduling when all bookings are cancelled", async () => {
+    await request(app)
+      .post(`/api/bookings/${bookingId}/cancel`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .expect(200);
+
+    const newDate = new Date(
+      Date.now() + 172800000
+    ).toISOString();
+
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        dateTime: newDate,
+      });
+
+    expect(response.status).toBe(200);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.dateTime.toISOString()).toBe(newDate);
+  });
+
+  it("should allow updating the event name", async () => {
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        name: "Updated Tech Summit",
+      });
+
+    expect(response.status).toBe(200);
+
+    const event = await Event.findById(eventId);
+
+    expect(event?.name).toBe("Updated Tech Summit");
+  });
+
+  it("should allow submitting the existing event date", async () => {
+    const event = await Event.findById(eventId);
+
+    const response = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        dateTime: event!.dateTime.toISOString(),
+      });
+
+    expect(response.status).toBe(200);
+  });
+});
