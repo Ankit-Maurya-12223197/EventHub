@@ -2,25 +2,21 @@ import { apiRequest } from "./apiClient";
 
 export const eventApi = {
   getUpcomingEvents(signal) {
-    return apiRequest("/events", {
-      signal,
-    });
+    return apiRequest("/events", { signal });
   },
 
   searchEvents(filters = {}, signal) {
     const params = new URLSearchParams();
 
-    Object.entries(filters).forEach(
-      ([key, value]) => {
-        if (
-          value !== undefined &&
-          value !== null &&
-          value !== ""
-        ) {
-          params.set(key, String(value));
-        }
+    Object.entries(filters).forEach(([key, value]) => {
+      if (
+        value !== undefined &&
+        value !== null &&
+        value !== ""
+      ) {
+        params.set(key, value);
       }
-    );
+    });
 
     const query = params.toString();
 
@@ -51,12 +47,9 @@ export const eventApi = {
   },
 
   addSeats(eventId, seats) {
-    return apiRequest(
-      `/events/${eventId}/add-seats`,
-      {
-        method: "POST",
-        body: { seats },
-      }
-    );
+    return apiRequest(`/events/${eventId}/add-seats`, {
+      method: "POST",
+      body: { seats },
+    });
   },
 };

@@ -7,6 +7,7 @@ import {
 } from "vitest";
 
 import { apiRequest } from "../api/apiClient";
+import { setToken, getToken } from "../utils/storage";
 
 describe("API Client", () => {
   let fetchMock;
@@ -144,5 +145,112 @@ describe("API Client", () => {
     expect(
       options.headers.has("Authorization")
     ).toBe(false);
+  });
+});
+
+describe("Expired session handling", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  it("should remove the token when a protected request returns 401", async () => {
+    setToken("expired-token");
+
+    fetch.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: "Invalid or expired token",
+        }),
+        { status: 401 }
+      )
+    );
+
+    await expect(
+      apiRequest("/events")
+    ).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(getToken()).toBeNull();
+  });
+
+  it("should dispatch an event when the session expires", async () => {
+    setToken("expired-token");
+
+    const listener = vi.fn();
+
+    window.addEventListener(
+      "eventhub:session-expired",
+      listener
+    );
+
+    try {
+      fetch.mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            message: "Unauthorized",
+          }),
+          { status: 401 }
+        )
+      );
+
+      await expect(
+        apiRequest("/events")
+      ).rejects.toThrow();
+
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(
+        "eventhub:session-expired",
+        listener
+      );
+    }
+  });
+
+  it("should not remove the token for a 403 response", async () => {
+    setToken("valid-token");
+
+    fetch.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: "Access denied",
+        }),
+        { status: 403 }
+      )
+    );
+
+    await expect(
+      apiRequest("/admin/dashboard")
+    ).rejects.toMatchObject({
+      status: 403,
+    });
+
+    expect(getToken()).toBe("valid-token");
+  });
+
+  it("should not expire the session for a public login request", async () => {
+    setToken("existing-token");
+
+    fetch.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: "Invalid credentials",
+        }),
+        { status: 401 }
+      )
+    );
+
+    await expect(
+      apiRequest("/auth/login", {
+        method: "POST",
+        auth: false,
+        body: {
+          email: "user@example.com",
+          password: "wrong-password",
+        },
+      })
+    ).rejects.toThrow();
+
+    expect(getToken()).toBe("existing-token");
   });
 });
