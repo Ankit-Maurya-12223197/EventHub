@@ -1,4 +1,7 @@
-import { getToken } from "../utils/storage";
+import {
+  getToken,
+  removeToken,
+} from "../utils/storage";
 
 const BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ||
@@ -15,10 +18,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(
-  endpoint,
-  options = {}
-) {
+export async function apiRequest(endpoint, options = {}) {
   const {
     method = "GET",
     body,
@@ -32,21 +32,13 @@ export async function apiRequest(
   headers.set("Accept", "application/json");
 
   if (body !== undefined) {
-    headers.set(
-      "Content-Type",
-      "application/json"
-    );
+    headers.set("Content-Type", "application/json");
   }
 
-  if (auth) {
-    const token = getToken();
+  const token = auth ? getToken() : null;
 
-    if (token) {
-      headers.set(
-        "Authorization",
-        `Bearer ${token}`
-      );
-    }
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
   }
 
   const path = endpoint.startsWith("/")
@@ -56,18 +48,15 @@ export async function apiRequest(
   let response;
 
   try {
-    response = await fetch(
-      `${BASE_URL}${path}`,
-      {
-        method,
-        headers,
-        body:
-          body !== undefined
-            ? JSON.stringify(body)
-            : undefined,
-        signal,
-      }
-    );
+    response = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body:
+        body !== undefined
+          ? JSON.stringify(body)
+          : undefined,
+      signal,
+    });
   } catch (error) {
     if (error.name === "AbortError") {
       throw error;
@@ -75,6 +64,20 @@ export async function apiRequest(
 
     throw new ApiError(
       "Unable to connect to the server"
+    );
+  }
+
+  // Expire only the session used by this request.
+  if (
+    response.status === 401 &&
+    auth &&
+    token &&
+    getToken() === token
+  ) {
+    removeToken();
+
+    window.dispatchEvent(
+      new Event("eventhub:session-expired")
     );
   }
 

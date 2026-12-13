@@ -6,6 +6,7 @@ import {
 
 import { AuthContext } from "./AuthContext";
 import { authApi } from "../api/authApi";
+import toast from "react-hot-toast";
 
 import {
   getToken,
@@ -93,6 +94,31 @@ export default function AuthProvider({ children }) {
     setSessionError(null);
     setLoading(false);
   }, []);
+
+  useEffect(() => {
+  function handleSessionExpired() {
+    logout();
+
+    toast.error(
+      "Your session has expired. Please sign in again.",
+      {
+        id: "session-expired",
+      }
+    );
+  }
+
+  window.addEventListener(
+    "eventhub:session-expired",
+    handleSessionExpired
+  );
+
+  return () => {
+    window.removeEventListener(
+      "eventhub:session-expired",
+      handleSessionExpired
+    );
+  };
+}, [logout]);
 
   // Retry session restoration after a network failure
   const retrySession = useCallback(() => {
