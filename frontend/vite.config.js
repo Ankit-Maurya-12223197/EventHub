@@ -9,12 +9,12 @@ export default defineConfig({
   ],
 
   test: {
-    environment: "jsdom",
-    globals: true,
-    setupFiles: "./src/tests/setup.js",
-    css: true,
-    coverage: {
-      reporter: ["text", "html", "json-summary"],
-    },
+  environment: "jsdom",
+  globals: true,
+  setupFiles: "./src/tests/setup.js",
+  css: true,
+  coverage: {
+    reporter: ["text", "html", "json-summary"],
   },
+},
 });
