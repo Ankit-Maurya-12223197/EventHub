@@ -41,6 +41,10 @@ vi.mock("../api/eventApi", () => ({
   eventApi: {
     getUpcomingEvents: vi.fn(),
     searchEvents: vi.fn(),
+    createEvent: vi.fn(),
+    updateEvent: vi.fn(),
+    deleteEvent: vi.fn(),
+    addSeats: vi.fn(),
   },
 }));
 
@@ -208,6 +212,20 @@ describe("EventHub Application", () => {
         name: "Welcome back",
       })
     ).toBeInTheDocument();
+
+    expect(
+      eventApi.getUpcomingEvents
+    ).not.toHaveBeenCalled();
+
+    expect(
+      eventApi.searchEvents
+    ).not.toHaveBeenCalled();
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Create Event",
+      })
+    ).not.toBeInTheDocument();
   });
 
   // Test 8: Authenticated user can access events
@@ -286,6 +304,12 @@ describe("EventHub Application", () => {
         name: "Admin Dashboard",
       })
     ).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Create Event",
+      })
+    ).not.toBeInTheDocument();
   });
 
   // Test 11: Administrator can access admin
@@ -299,6 +323,36 @@ describe("EventHub Application", () => {
         name: "Admin Dashboard",
       })
     ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Create Event",
+      })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Manage Events",
+      })
+    ).toBeInTheDocument();
+
+    expect(
+      await screen.findByText("No events found")
+    ).toBeInTheDocument();
+
+    expect(
+      eventApi.getUpcomingEvents
+    ).toHaveBeenCalled();
+
+    expect(
+      eventApi.searchEvents
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        limit: 9,
+      }),
+      expect.anything()
+    );
   });
 
   // Test 12: Authenticated user cannot access login

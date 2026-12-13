@@ -38,6 +38,10 @@ vi.mock("../api/eventApi", () => ({
   eventApi: {
     getUpcomingEvents: vi.fn(),
     searchEvents: vi.fn(),
+    createEvent: vi.fn(),
+    updateEvent: vi.fn(),
+    deleteEvent: vi.fn(),
+    addSeats: vi.fn(),
   },
 }));
 
@@ -57,6 +61,13 @@ const mockUser = {
   role: "USER",
 };
 
+const mockAdmin = {
+  id: "admin123",
+  name: "Admin",
+  email: "admin@example.com",
+  role: "ADMIN",
+};
+
 // Helper function to render authentication pages
 function renderPage(path) {
   return render(
@@ -69,17 +80,21 @@ function renderPage(path) {
 }
 
 // Helper function to fill login form
-async function fillLogin(user) {
+async function fillLogin(
+  user,
+  email = "user@example.com",
+  password = "Password123"
+) {
   await user.type(
     screen.getByLabelText("Email address"),
-    "user@example.com"
+    email
   );
 
   await user.type(
     screen.getByLabelText("Password", {
       exact: true,
     }),
-    "Password123"
+    password
   );
 }
 
@@ -170,7 +185,7 @@ describe("Authentication Pages", () => {
     ).not.toHaveBeenCalled();
   });
 
-  // Test 2: Successful login
+  // Test 2: Successful user login
   it("should login successfully", async () => {
     authApi.login.mockResolvedValue({
       token: "valid-token",
@@ -271,7 +286,6 @@ describe("Authentication Pages", () => {
 
     renderPage("/my-bookings");
 
-    // Guest should not trigger booking history API
     expect(
       bookingApi.getMyBookings
     ).not.toHaveBeenCalled();
@@ -387,5 +401,72 @@ describe("Authentication Pages", () => {
     );
 
     expect(getToken()).toBeNull();
+  });
+
+  // Test 8: Successful administrator login
+  it("should redirect administrators to admin dashboard after login", async () => {
+    authApi.login.mockResolvedValue({
+      token: "admin-token",
+      user: mockAdmin,
+    });
+
+    const user = userEvent.setup();
+
+    renderPage("/login");
+
+    await fillLogin(
+      user,
+      "admin@example.com",
+      "Password123"
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Sign In",
+      })
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Admin Dashboard",
+      })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Create Event",
+      })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Manage Events",
+      })
+    ).toBeInTheDocument();
+
+    expect(
+      await screen.findByText("No events found")
+    ).toBeInTheDocument();
+
+    expect(authApi.login).toHaveBeenCalledWith({
+      email: "admin@example.com",
+      password: "Password123",
+    });
+
+    expect(
+      eventApi.getUpcomingEvents
+    ).toHaveBeenCalled();
+
+    expect(
+      eventApi.searchEvents
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        limit: 9,
+      }),
+      expect.anything()
+    );
+
+    expect(getToken()).toBe("admin-token");
   });
 });

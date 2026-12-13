@@ -3,40 +3,36 @@ import {
   Route,
 } from "react-router-dom";
 
+// Layout
 import MainLayout from "../components/layout/MainLayout";
-import MyBookingsPage from "../pages/MyBookingsPage";
 
+// Public pages
 import HomePage from "../pages/HomePage";
-import EventsPage from "../pages/EventsPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import NotFoundPage from "../pages/NotFoundPage";
 
+// User pages
+import EventsPage from "../pages/EventsPage";
+import MyBookingsPage from "../pages/MyBookingsPage";
+
+// Admin pages
+import AdminDashboard from "../pages/admin/AdminDashboard";
+
+// Route guards
+import PublicRoute from "./PublicRoute";
 import ProtectedRoute from "./ProtectedRoute";
 import AdminRoute from "./AdminRoute";
-import PublicRoute from "./PublicRoute";
-
-function PlaceholderPage({ title }) {
-  return (
-    <section className="mx-auto max-w-7xl px-4 py-16 text-center">
-      <h1 className="text-3xl font-bold">
-        {title}
-      </h1>
-
-      <p className="mt-4 text-slate-500">
-        This page will be implemented in the
-        upcoming development phase.
-      </p>
-    </section>
-  );
-}
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route element={<MainLayout />}>
+
+        {/* Public homepage */}
         <Route index element={<HomePage />} />
 
+        {/* Guest-only routes */}
         <Route element={<PublicRoute />}>
           <Route
             path="login"
@@ -49,7 +45,9 @@ export default function AppRoutes() {
           />
         </Route>
 
+        {/* Authenticated routes */}
         <Route element={<ProtectedRoute />}>
+
           <Route
             path="events"
             element={<EventsPage />}
@@ -60,20 +58,22 @@ export default function AppRoutes() {
             element={<MyBookingsPage />}
           />
 
+          {/* Administrator-only routes */}
           <Route element={<AdminRoute />}>
             <Route
               path="admin"
-              element={
-                <PlaceholderPage title="Admin Dashboard" />
-              }
+              element={<AdminDashboard />}
             />
           </Route>
+
         </Route>
 
+        {/* Not found */}
         <Route
           path="*"
           element={<NotFoundPage />}
         />
+
       </Route>
     </Routes>
   );
