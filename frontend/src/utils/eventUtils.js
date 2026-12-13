@@ -1,4 +1,4 @@
-export function getEventStatus(event, now = Date.now()) {
+export function getEventStatus(event, now) {
   if (new Date(event.dateTime).getTime() <= now) {
     return "STARTED";
   }
@@ -14,7 +14,7 @@ export function getEventStatus(event, now = Date.now()) {
   return "AVAILABLE";
 }
 
-export function canBookEvent(event, now = Date.now()) {
+export function canBookEvent(event, now) {
   const status = getEventStatus(event, now);
 
   return (
@@ -23,14 +23,15 @@ export function canBookEvent(event, now = Date.now()) {
   );
 }
 
-export function getEventStats(events) {
+export function getEventStats(events, now) {
   const upcomingEvents = events.filter(
     (event) =>
-      new Date(event.dateTime).getTime() > Date.now()
+      new Date(event.dateTime).getTime() > now
   );
 
   const availableSeats = upcomingEvents.reduce(
-    (total, event) => total + event.availableSeats,
+    (total, event) =>
+      total + event.availableSeats,
     0
   );
 

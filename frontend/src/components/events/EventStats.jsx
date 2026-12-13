@@ -8,12 +8,12 @@ import {
   getEventStats,
 } from "../../utils/eventUtils";
 
-export default function EventStats({ events }) {
+export default function EventStats({ events, now, }) {
   const {
     totalEvents,
     availableSeats,
     totalCategories,
-  } = getEventStats(events);
+  } = getEventStats(events, now);
 
   const stats = [
     {

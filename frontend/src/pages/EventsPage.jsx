@@ -1,35 +1,102 @@
 import {
-  useEffect,
   useState,
+  useEffect,
+  useMemo,
 } from "react";
+
+import { useSearchParams } from "react-router-dom";
 
 import {
   CalendarDays,
   RefreshCw,
   Sparkles,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 import toast from "react-hot-toast";
 
 import { useEvents } from "../hooks/useEvents";
+import { useEventSearch } from "../hooks/useEventSearch";
+import { useDebounce } from "../hooks/useDebounce";
 
 import EventGrid from "../components/events/EventGrid";
 import EventStats from "../components/events/EventStats";
+import EventSearchBar from "../components/events/EventSearchBar";
+import EventFilters from "../components/events/EventFilters";
 
+import Pagination from "../components/common/Pagination";
 import Button from "../components/common/Button";
 import ErrorMessage from "../components/common/ErrorMessage";
 
+import {
+  DEFAULT_FILTERS,
+  FILTER_KEYS,
+  parseSearchParams,
+  buildSearchParams,
+  hasActiveFilters,
+} from "../utils/searchUtils";
+
+function SearchInput({
+  initialValue,
+  onSearch,
+}) {
+  const [value, setValue] =
+    useState(initialValue);
+
+  const debouncedValue =
+    useDebounce(value, 400);
+
+  useEffect(() => {
+    if (debouncedValue.trim() !== initialValue) {
+      onSearch(debouncedValue.trim());
+    }
+  }, [
+    debouncedValue,
+    initialValue,
+    onSearch,
+  ]);
+
+  return (
+    <EventSearchBar
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
+
 export default function EventsPage() {
-  const {
-    events,
-    loading,
-    error,
-    refresh,
-  } = useEvents();
+  const [searchParams, setSearchParams] =
+    useSearchParams();
+
+  const filters = useMemo(
+    () => parseSearchParams(searchParams),
+    [searchParams]
+  );
+
+  const [showFilters, setShowFilters] =
+    useState(true);
 
   const [now, setNow] = useState(Date.now);
 
-  // Update event availability as time passes.
+  // Complete upcoming events list
+  const {
+    events: allEvents,
+    loading: statsLoading,
+    error: statsError,
+    refresh: refreshStats,
+  } = useEvents();
+
+  // Filtered and paginated events
+  const {
+    events,
+    pagination,
+    loading,
+    error,
+    refresh,
+  } = useEventSearch(filters);
+
   useEffect(() => {
     const interval = setInterval(() => {
       setNow(Date.now());
@@ -38,25 +105,107 @@ export default function EventsPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const upcomingEvents = events.filter(
-    (event) =>
-      new Date(event.dateTime).getTime() > now
+  const categories = useMemo(() => {
+    const uniqueCategories = new Map();
+
+    allEvents.forEach((event) => {
+      const category = event.category.trim();
+
+      const key = category.toLowerCase();
+
+      if (!uniqueCategories.has(key)) {
+        uniqueCategories.set(key, category);
+      }
+    });
+
+    if (filters.category) {
+      uniqueCategories.set(
+        filters.category.toLowerCase(),
+        filters.category
+      );
+    }
+
+    return Array.from(
+      uniqueCategories.values()
+    ).sort((a, b) => a.localeCompare(b));
+  }, [allEvents, filters.category]);
+
+  const isFiltered = hasActiveFilters(filters);
+
+  const activeFilterCount = FILTER_KEYS.filter(
+    (key) =>
+      key !== "name" &&
+      filters[key] !== ""
+  ).length;
+
+  // Remount the filter form only when its
+  // applied advanced filters change.
+  const filterFormKey = JSON.stringify(
+    FILTER_KEYS
+      .filter((key) => key !== "name")
+      .map((key) => filters[key])
   );
 
+  function handleSearch(name) {
+    setSearchParams(
+      (previous) => {
+        const current =
+          parseSearchParams(previous);
+
+        return buildSearchParams({
+          ...current,
+          name,
+          page: 1,
+        });
+      },
+      { replace: true }
+    );
+  }
+
+  function handleApplyFilters(values) {
+    setSearchParams((previous) =>
+      buildSearchParams({
+        ...parseSearchParams(previous),
+        ...values,
+        page: 1,
+      })
+    );
+  }
+
+  function handleClearFilters() {
+    setSearchParams(
+      buildSearchParams({
+        ...DEFAULT_FILTERS,
+        page: 1,
+      })
+    );
+  }
+
+  function handlePageChange(page) {
+    setSearchParams((previous) =>
+      buildSearchParams({
+        ...parseSearchParams(previous),
+        page,
+      })
+    );
+  }
+
+  function handleRefresh() {
+    refreshStats();
+    refresh();
+  }
+
   function handleBook(event) {
-    // Temporary handler until Part E.
     toast(
       `Selected: ${event.name}. Booking will be available soon.`,
-      {
-        icon: "🎟️",
-      }
+      { icon: "🎟️" }
     );
   }
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
-      {/* Dashboard hero */}
+      {/* Hero section */}
       <div
         className="
           relative overflow-hidden rounded-3xl
@@ -66,29 +215,10 @@ export default function EventsPage() {
           sm:px-10 sm:py-16
         "
       >
-        <div
-          className="
-            absolute -right-20 -top-20
-            h-72 w-72 rounded-full bg-white/5
-          "
-        />
-
-        <div
-          className="
-            absolute -bottom-24 right-20
-            h-64 w-64 rounded-full bg-white/5
-          "
-        />
+        <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/5" />
 
         <div className="relative max-w-2xl">
-          <div
-            className="
-              inline-flex items-center gap-2
-              rounded-full border border-white/20
-              bg-white/10 px-4 py-2
-              text-xs font-semibold
-            "
-          >
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold">
             <Sparkles size={15} />
             DISCOVER. BOOK. EXPERIENCE.
           </div>
@@ -98,24 +228,107 @@ export default function EventsPage() {
           </h1>
 
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-primary-100 sm:text-base">
-            Discover exciting conferences, live music,
-            sports, workshops and unforgettable
-            experiences near you.
+            Discover exciting conferences,
+            live music, sports, workshops
+            and unforgettable experiences.
           </p>
         </div>
       </div>
 
-      {/* Statistics */}
-      {!loading && !error && (
+      {/* Overall dashboard statistics */}
+      {!statsLoading && !statsError && (
         <section
           aria-label="Event statistics"
           className="mt-6"
         >
-          <EventStats events={upcomingEvents} />
+          <EventStats
+            events={allEvents}
+            now={now}
+          />
         </section>
       )}
 
-      {/* Events section header */}
+      {/* Search and filter panel */}
+      <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <SearchInput
+            key={filters.name}
+            initialValue={filters.name}
+            onSearch={handleSearch}
+          />
+
+          <Button
+            variant="outline"
+            onClick={() =>
+              setShowFilters(!showFilters)
+            }
+            aria-expanded={showFilters}
+            aria-controls="advanced-event-filters"
+          >
+            <SlidersHorizontal size={18} />
+
+            Filters
+
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs text-primary-700">
+                {activeFilterCount}
+              </span>
+            )}
+
+            {showFilters ? (
+              <ChevronUp size={16} />
+            ) : (
+              <ChevronDown size={16} />
+            )}
+          </Button>
+        </div>
+
+        {showFilters && (
+          <div
+            id="advanced-event-filters"
+            className="mt-5 border-t border-slate-100 pt-5"
+          >
+            <EventFilters
+              key={filterFormKey}
+              filters={filters}
+              categories={categories}
+              onApply={handleApplyFilters}
+              onClear={handleClearFilters}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Active filters */}
+      {isFiltered && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-slate-500">
+            Active filters:
+          </span>
+
+          {FILTER_KEYS.filter(
+            (key) => filters[key] !== ""
+          ).map((key) => (
+            <span
+              key={key}
+              className="rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700"
+            >
+              {key}: {filters[key]}
+            </span>
+          ))}
+
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            className="text-sm font-medium text-primary-600 hover:underline"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {/* Results header */}
       <div className="mb-6 mt-10 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -125,14 +338,19 @@ export default function EventsPage() {
             />
 
             <h2 className="text-2xl font-bold">
-              Upcoming Events
+              {isFiltered
+                ? "Search Results"
+                : "Upcoming Events"}
             </h2>
           </div>
 
           {!loading && !error && (
-            <p className="mt-1 text-sm text-slate-500">
-              {upcomingEvents.length}{" "}
-              {upcomingEvents.length === 1
+            <p
+              aria-live="polite"
+              className="mt-1 text-sm text-slate-500"
+            >
+              {pagination.totalEvents}{" "}
+              {pagination.totalEvents === 1
                 ? "event"
                 : "events"}{" "}
               found
@@ -142,7 +360,7 @@ export default function EventsPage() {
 
         <Button
           variant="outline"
-          onClick={refresh}
+          onClick={handleRefresh}
           disabled={loading}
         >
           <RefreshCw
@@ -156,19 +374,48 @@ export default function EventsPage() {
         </Button>
       </div>
 
-      {/* Error, loading and event states */}
+      {/* Search results */}
       {error ? (
         <ErrorMessage
           message={error}
           onRetry={refresh}
         />
       ) : (
-        <EventGrid
-          events={upcomingEvents}
-          loading={loading}
-          onBook={handleBook}
-          now={now}
-        />
+        <>
+          <EventGrid
+            events={events}
+            loading={loading}
+            onBook={handleBook}
+            now={now}
+            isFiltered={isFiltered}
+            onClearFilters={handleClearFilters}
+          />
+
+          {!loading && (
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              totalEvents={pagination.totalEvents}
+              limit={pagination.limit}
+              onPageChange={handlePageChange}
+            />
+          )}
+
+          {!loading &&
+            events.length === 0 &&
+            filters.page > 1 && (
+              <div className="mt-4 text-center">
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    handlePageChange(1)
+                  }
+                >
+                  Return to first page
+                </Button>
+              </div>
+            )}
+        </>
       )}
     </section>
   );
