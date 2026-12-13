@@ -53,3 +53,15 @@ export function validateTicketQuantity(
 
   return null;
 }
+
+export function canCancelBooking() {
+  return false;
+}
+
+export function getBookingStats() {
+  return {};
+}
+
+export function filterBookings() {
+  return [];
+}
