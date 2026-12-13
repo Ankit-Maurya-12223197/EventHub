@@ -6,6 +6,7 @@ import {
 import MainLayout from "../components/layout/MainLayout";
 
 import HomePage from "../pages/HomePage";
+import EventsPage from "../pages/EventsPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import NotFoundPage from "../pages/NotFoundPage";
@@ -33,11 +34,8 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route element={<MainLayout />}>
-
-        {/* Public homepage */}
         <Route index element={<HomePage />} />
 
-        {/* Guest-only routes */}
         <Route element={<PublicRoute />}>
           <Route
             path="login"
@@ -50,13 +48,10 @@ export default function AppRoutes() {
           />
         </Route>
 
-        {/* Authenticated routes */}
         <Route element={<ProtectedRoute />}>
           <Route
             path="events"
-            element={
-              <PlaceholderPage title="Explore Events" />
-            }
+            element={<EventsPage />}
           />
 
           <Route
@@ -66,7 +61,6 @@ export default function AppRoutes() {
             }
           />
 
-          {/* Administrator-only routes */}
           <Route element={<AdminRoute />}>
             <Route
               path="admin"
@@ -77,7 +71,6 @@ export default function AppRoutes() {
           </Route>
         </Route>
 
-        {/* Unknown routes */}
         <Route
           path="*"
           element={<NotFoundPage />}

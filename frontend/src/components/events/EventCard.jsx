@@ -24,7 +24,7 @@ import {
 export default function EventCard({
   event,
   onBook,
-  now = Date.now(),
+  now,
 }) {
   const style = getCategoryStyle(event.category);
 

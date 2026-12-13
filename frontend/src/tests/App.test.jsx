@@ -17,13 +17,16 @@ import { MemoryRouter } from "react-router-dom";
 
 import App from "../App";
 import AuthProvider from "../context/AuthProvider";
+
 import { authApi } from "../api/authApi";
+import { eventApi } from "../api/eventApi";
 
 import {
   setToken,
   getToken,
 } from "../utils/storage";
 
+// Mock authentication API
 vi.mock("../api/authApi", () => ({
   authApi: {
     login: vi.fn(),
@@ -32,6 +35,14 @@ vi.mock("../api/authApi", () => ({
   },
 }));
 
+// Mock event API
+vi.mock("../api/eventApi", () => ({
+  eventApi: {
+    getUpcomingEvents: vi.fn(),
+  },
+}));
+
+// Mock regular user
 const mockUser = {
   id: "user123",
   name: "Ankit",
@@ -39,6 +50,7 @@ const mockUser = {
   role: "USER",
 };
 
+// Mock administrator
 const mockAdmin = {
   id: "admin123",
   name: "Admin",
@@ -46,6 +58,7 @@ const mockAdmin = {
   role: "ADMIN",
 };
 
+// Render application with required providers
 function renderApp(path = "/") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -56,6 +69,7 @@ function renderApp(path = "/") {
   );
 }
 
+// Simulate an authenticated session
 function authenticate(user = mockUser) {
   setToken("sample-token");
 
@@ -67,9 +81,17 @@ function authenticate(user = mockUser) {
 describe("EventHub Application", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+
     localStorage.clear();
+
+    eventApi.getUpcomingEvents.mockResolvedValue({
+      success: true,
+      count: 0,
+      events: [],
+    });
   });
 
+  // Test 1: Homepage
   it("should render the homepage", () => {
     renderApp();
 
@@ -80,6 +102,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
+  // Test 2: Login page
   it("should render the login page", () => {
     renderApp("/login");
 
@@ -90,6 +113,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
+  // Test 3: Registration page
   it("should render the registration page", () => {
     renderApp("/register");
 
@@ -100,6 +124,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
+  // Test 4: Not found page
   it("should render the 404 page", () => {
     renderApp("/unknown-page");
 
@@ -110,6 +135,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
+  // Test 5: Guest cannot access events
   it("should redirect guests from events to login", () => {
     renderApp("/events");
 
@@ -118,8 +144,13 @@ describe("EventHub Application", () => {
         name: "Welcome back",
       })
     ).toBeInTheDocument();
+
+    expect(
+      eventApi.getUpcomingEvents
+    ).not.toHaveBeenCalled();
   });
 
+  // Test 6: Guest cannot access bookings
   it("should redirect guests from bookings to login", () => {
     renderApp("/my-bookings");
 
@@ -130,6 +161,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
+  // Test 7: Guest cannot access admin dashboard
   it("should redirect guests from admin to login", () => {
     renderApp("/admin");
 
@@ -140,6 +172,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
+  // Test 8: Authenticated user can access events
   it("should allow authenticated users to access events", async () => {
     authenticate();
 
@@ -147,11 +180,20 @@ describe("EventHub Application", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Explore Events",
+        name: "Explore upcoming events",
       })
     ).toBeInTheDocument();
+
+    expect(
+      await screen.findByText("No upcoming events")
+    ).toBeInTheDocument();
+
+    expect(
+      eventApi.getUpcomingEvents
+    ).toHaveBeenCalled();
   });
 
+  // Test 9: Authenticated user can access bookings
   it("should allow authenticated users to access bookings", async () => {
     authenticate();
 
@@ -164,6 +206,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
+  // Test 10: Regular user cannot access admin dashboard
   it("should prevent regular users from accessing admin", async () => {
     authenticate();
 
@@ -171,11 +214,18 @@ describe("EventHub Application", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Explore Events",
+        name: "Explore upcoming events",
       })
     ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("heading", {
+        name: "Admin Dashboard",
+      })
+    ).not.toBeInTheDocument();
   });
 
+  // Test 11: Administrator can access admin dashboard
   it("should allow administrators to access admin", async () => {
     authenticate(mockAdmin);
 
@@ -188,6 +238,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
+  // Test 12: Authenticated user cannot access login page
   it("should redirect authenticated users away from login", async () => {
     authenticate();
 
@@ -195,11 +246,12 @@ describe("EventHub Application", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Explore Events",
+        name: "Explore upcoming events",
       })
     ).toBeInTheDocument();
   });
 
+  // Test 13: Mobile navigation
   it("should open and close the mobile menu", async () => {
     const user = userEvent.setup();
 
@@ -230,6 +282,7 @@ describe("EventHub Application", () => {
     ).toHaveAttribute("aria-expanded", "false");
   });
 
+  // Test 14: Logout
   it("should logout an authenticated user", async () => {
     authenticate();
 

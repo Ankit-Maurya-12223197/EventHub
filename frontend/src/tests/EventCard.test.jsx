@@ -14,6 +14,8 @@ import userEvent from "@testing-library/user-event";
 
 import EventCard from "../components/events/EventCard";
 
+const now = Date.now();
+
 const mockEvent = {
   _id: "event123",
   eventCode: "EVT001",
@@ -61,6 +63,7 @@ describe("EventCard", () => {
       <EventCard
         event={mockEvent}
         onBook={vi.fn()}
+        now={now}
       />
     );
 
@@ -79,6 +82,7 @@ describe("EventCard", () => {
           availableSeats: 0,
         }}
         onBook={vi.fn()}
+        now={now}
       />
     );
 
@@ -97,6 +101,7 @@ describe("EventCard", () => {
           dateTime: "2020-01-01T10:00:00.000Z",
         }}
         onBook={vi.fn()}
+        now={now}
       />
     );
 
@@ -145,6 +150,7 @@ describe("EventCard", () => {
       <EventCard
         event={mockEvent}
         onBook={onBook}
+        now={now}
       />
     );
 
