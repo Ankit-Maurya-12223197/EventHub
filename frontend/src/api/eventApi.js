@@ -6,25 +6,25 @@ export const eventApi = {
   },
 
   searchEvents(filters = {}, signal) {
-    const params = new URLSearchParams();
+  const params = new URLSearchParams();
 
-    Object.entries(filters).forEach(([key, value]) => {
-      if (
-        value !== undefined &&
-        value !== null &&
-        value !== ""
-      ) {
-        params.set(key, value);
-      }
-    });
+  Object.entries(filters).forEach(([key, value]) => {
+    if (
+      value !== undefined &&
+      value !== null &&
+      value !== ""
+    ) {
+      params.set(key, value);
+    }
+  });
 
-    const query = params.toString();
+  const query = params.toString();
 
-    return apiRequest(
-      `/events/search${query ? `?${query}` : ""}`,
-      { signal }
-    );
-  },
+  return apiRequest(
+    `/events/search${query ? `?${query}` : ""}`,
+    { signal }
+  );
+},
 
   createEvent(data) {
     return apiRequest("/events", {
