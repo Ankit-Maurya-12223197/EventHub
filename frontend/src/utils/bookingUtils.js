@@ -54,14 +54,60 @@ export function validateTicketQuantity(
   return null;
 }
 
-export function canCancelBooking() {
-  return false;
+// Check whether a booking can be cancelled
+export function canCancelBooking(booking, now) {
+  if (booking.status !== "CONFIRMED") {
+    return false;
+  }
+
+  if (!booking.eventId?.dateTime) {
+    return false;
+  }
+
+  const eventTime = new Date(
+    booking.eventId.dateTime
+  ).getTime();
+
+  return (
+    Number.isFinite(eventTime) &&
+    eventTime > now
+  );
 }
 
-export function getBookingStats() {
-  return {};
+// Calculate booking dashboard statistics
+export function getBookingStats(bookings) {
+  const confirmedBookings = bookings.filter(
+    (booking) => booking.status === "CONFIRMED"
+  );
+
+  const cancelledBookings = bookings.filter(
+    (booking) => booking.status === "CANCELLED"
+  );
+
+  const totalInPaise = confirmedBookings.reduce(
+    (total, booking) =>
+      total + Math.round(booking.totalPrice * 100),
+    0
+  );
+
+  return {
+    totalBookings: bookings.length,
+    confirmedBookings: confirmedBookings.length,
+    cancelledBookings: cancelledBookings.length,
+    totalAmount: totalInPaise / 100,
+  };
 }
 
-export function filterBookings() {
-  return [];
+// Filter bookings by status
+export function filterBookings(
+  bookings,
+  status = "ALL"
+) {
+  if (status === "ALL") {
+    return bookings;
+  }
+
+  return bookings.filter(
+    (booking) => booking.status === status
+  );
 }
