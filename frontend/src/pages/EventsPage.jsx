@@ -15,21 +15,27 @@ import {
   ChevronUp,
 } from "lucide-react";
 
-import toast from "react-hot-toast";
-
+// Custom hooks
 import { useEvents } from "../hooks/useEvents";
 import { useEventSearch } from "../hooks/useEventSearch";
 import { useDebounce } from "../hooks/useDebounce";
 
+// Event components
 import EventGrid from "../components/events/EventGrid";
 import EventStats from "../components/events/EventStats";
 import EventSearchBar from "../components/events/EventSearchBar";
 import EventFilters from "../components/events/EventFilters";
 
+// Booking components
+import BookingModal from "../components/bookings/BookingModal";
+import BookingSuccess from "../components/bookings/BookingSuccess";
+
+// Common components
 import Pagination from "../components/common/Pagination";
 import Button from "../components/common/Button";
 import ErrorMessage from "../components/common/ErrorMessage";
 
+// Utilities
 import {
   DEFAULT_FILTERS,
   FILTER_KEYS,
@@ -38,6 +44,7 @@ import {
   hasActiveFilters,
 } from "../utils/searchUtils";
 
+// Debounced search input
 function SearchInput({
   initialValue,
   onSearch,
@@ -67,6 +74,7 @@ function SearchInput({
 }
 
 export default function EventsPage() {
+  // URL search parameters
   const [searchParams, setSearchParams] =
     useSearchParams();
 
@@ -75,10 +83,18 @@ export default function EventsPage() {
     [searchParams]
   );
 
+  // UI states
   const [showFilters, setShowFilters] =
     useState(true);
 
   const [now, setNow] = useState(Date.now);
+
+  // Booking states
+  const [selectedEvent, setSelectedEvent] =
+    useState(null);
+
+  const [confirmedBooking, setConfirmedBooking] =
+    useState(null);
 
   // Complete upcoming events list
   const {
@@ -97,6 +113,7 @@ export default function EventsPage() {
     refresh,
   } = useEventSearch(filters);
 
+  // Update current time every second
   useEffect(() => {
     const interval = setInterval(() => {
       setNow(Date.now());
@@ -105,6 +122,7 @@ export default function EventsPage() {
     return () => clearInterval(interval);
   }, []);
 
+  // Generate unique event categories
   const categories = useMemo(() => {
     const uniqueCategories = new Map();
 
@@ -130,6 +148,7 @@ export default function EventsPage() {
     ).sort((a, b) => a.localeCompare(b));
   }, [allEvents, filters.category]);
 
+  // Check active filters
   const isFiltered = hasActiveFilters(filters);
 
   const activeFilterCount = FILTER_KEYS.filter(
@@ -138,13 +157,16 @@ export default function EventsPage() {
       filters[key] !== ""
   ).length;
 
-  // Remount the filter form only when its
-  // applied advanced filters change.
+  // Remount filter form when applied filters change
   const filterFormKey = JSON.stringify(
     FILTER_KEYS
       .filter((key) => key !== "name")
       .map((key) => filters[key])
   );
+
+  // ==============================
+  // Search and Filter Handlers
+  // ==============================
 
   function handleSearch(name) {
     setSearchParams(
@@ -195,17 +217,50 @@ export default function EventsPage() {
     refresh();
   }
 
+  // ==============================
+  // Ticket Booking Handlers
+  // ==============================
+
   function handleBook(event) {
-    toast(
-      `Selected: ${event.name}. Booking will be available soon.`,
-      { icon: "🎟️" }
-    );
+    setConfirmedBooking(null);
+    setSelectedEvent(event);
   }
+
+  function handleCloseBooking() {
+    setSelectedEvent(null);
+  }
+
+  function handleBookingSuccess(booking) {
+    setConfirmedBooking({
+      booking,
+      eventName: selectedEvent.name,
+    });
+
+    setSelectedEvent(null);
+
+    // Refresh event cards and dashboard statistics
+    refresh();
+    refreshStats();
+  }
+
+  function handleCloseConfirmation() {
+    setConfirmedBooking(null);
+  }
+
+  function handleAvailabilityChange() {
+    // Refresh availability after booking conflicts
+    refresh();
+    refreshStats();
+  }
+
+  // ==============================
+  // Render Dashboard
+  // ==============================
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
-      {/* Hero section */}
+      {/* Hero Section */}
       <div
         className="
           relative overflow-hidden rounded-3xl
@@ -235,7 +290,7 @@ export default function EventsPage() {
         </div>
       </div>
 
-      {/* Overall dashboard statistics */}
+      {/* Dashboard Statistics */}
       {!statsLoading && !statsError && (
         <section
           aria-label="Event statistics"
@@ -248,7 +303,7 @@ export default function EventsPage() {
         </section>
       )}
 
-      {/* Search and filter panel */}
+      {/* Search and Filter Panel */}
       <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
 
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -261,7 +316,7 @@ export default function EventsPage() {
           <Button
             variant="outline"
             onClick={() =>
-              setShowFilters(!showFilters)
+              setShowFilters((previous) => !previous)
             }
             aria-expanded={showFilters}
             aria-controls="advanced-event-filters"
@@ -284,6 +339,7 @@ export default function EventsPage() {
           </Button>
         </div>
 
+        {/* Advanced Filters */}
         {showFilters && (
           <div
             id="advanced-event-filters"
@@ -300,7 +356,7 @@ export default function EventsPage() {
         )}
       </div>
 
-      {/* Active filters */}
+      {/* Active Filters */}
       {isFiltered && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="text-sm text-slate-500">
@@ -328,7 +384,7 @@ export default function EventsPage() {
         </div>
       )}
 
-      {/* Results header */}
+      {/* Results Header */}
       <div className="mb-6 mt-10 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -374,7 +430,7 @@ export default function EventsPage() {
         </Button>
       </div>
 
-      {/* Search results */}
+      {/* Event Results */}
       {error ? (
         <ErrorMessage
           message={error}
@@ -391,6 +447,7 @@ export default function EventsPage() {
             onClearFilters={handleClearFilters}
           />
 
+          {/* Pagination */}
           {!loading && (
             <Pagination
               page={pagination.page}
@@ -401,6 +458,7 @@ export default function EventsPage() {
             />
           )}
 
+          {/* Invalid or Empty Page */}
           {!loading &&
             events.length === 0 &&
             filters.page > 1 && (
@@ -416,6 +474,29 @@ export default function EventsPage() {
               </div>
             )}
         </>
+      )}
+
+      {/* Ticket Booking Modal */}
+      {selectedEvent && (
+        <BookingModal
+          key={selectedEvent._id}
+          event={selectedEvent}
+          now={now}
+          onClose={handleCloseBooking}
+          onSuccess={handleBookingSuccess}
+          onAvailabilityChange={
+            handleAvailabilityChange
+          }
+        />
+      )}
+
+      {/* Booking Confirmation Modal */}
+      {confirmedBooking && (
+        <BookingSuccess
+          booking={confirmedBooking.booking}
+          eventName={confirmedBooking.eventName}
+          onClose={handleCloseConfirmation}
+        />
       )}
     </section>
   );
