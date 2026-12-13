@@ -17,8 +17,10 @@ import { MemoryRouter } from "react-router-dom";
 import App from "../App";
 import AuthProvider from "../context/AuthProvider";
 
+// API imports
 import { authApi } from "../api/authApi";
 import { eventApi } from "../api/eventApi";
+import { bookingApi } from "../api/bookingApi";
 
 import {
   setToken,
@@ -42,6 +44,15 @@ vi.mock("../api/eventApi", () => ({
   },
 }));
 
+// Mock booking API
+vi.mock("../api/bookingApi", () => ({
+  bookingApi: {
+    bookTickets: vi.fn(),
+    getMyBookings: vi.fn(),
+    cancelBooking: vi.fn(),
+  },
+}));
+
 const mockUser = {
   id: "user123",
   name: "Ankit",
@@ -56,6 +67,7 @@ const mockAdmin = {
   role: "ADMIN",
 };
 
+// Helper function to render application
 function renderApp(path = "/") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -66,6 +78,7 @@ function renderApp(path = "/") {
   );
 }
 
+// Helper function to authenticate user
 function authenticate(user = mockUser) {
   setToken("sample-token");
 
@@ -87,7 +100,7 @@ describe("EventHub Application", () => {
       events: [],
     });
 
-    // Mock search and filtering API
+    // Mock event search API
     eventApi.searchEvents.mockResolvedValue({
       success: true,
       count: 0,
@@ -98,6 +111,13 @@ describe("EventHub Application", () => {
         totalEvents: 0,
         totalPages: 0,
       },
+    });
+
+    // Mock booking history API
+    bookingApi.getMyBookings.mockResolvedValue({
+      success: true,
+      count: 0,
+      bookings: [],
     });
   });
 
@@ -173,6 +193,10 @@ describe("EventHub Application", () => {
         name: "Welcome back",
       })
     ).toBeInTheDocument();
+
+    expect(
+      bookingApi.getMyBookings
+    ).not.toHaveBeenCalled();
   });
 
   // Test 7: Guest cannot access admin dashboard
@@ -226,8 +250,23 @@ describe("EventHub Application", () => {
     expect(
       await screen.findByRole("heading", {
         name: "My Bookings",
+        level: 1,
       })
     ).toBeInTheDocument();
+
+    expect(
+      await screen.findByText("No bookings yet")
+    ).toBeInTheDocument();
+
+    expect(
+      bookingApi.getMyBookings
+    ).toHaveBeenCalled();
+
+    expect(
+      bookingApi.getMyBookings
+    ).toHaveBeenCalledWith(
+      expect.anything()
+    );
   });
 
   // Test 10: Regular user cannot access admin

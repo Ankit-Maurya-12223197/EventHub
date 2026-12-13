@@ -17,8 +17,10 @@ import { MemoryRouter } from "react-router-dom";
 import App from "../App";
 import AuthProvider from "../context/AuthProvider";
 
+// API imports
 import { authApi } from "../api/authApi";
 import { eventApi } from "../api/eventApi";
+import { bookingApi } from "../api/bookingApi";
 
 import { getToken } from "../utils/storage";
 
@@ -39,6 +41,15 @@ vi.mock("../api/eventApi", () => ({
   },
 }));
 
+// Mock booking API
+vi.mock("../api/bookingApi", () => ({
+  bookingApi: {
+    bookTickets: vi.fn(),
+    getMyBookings: vi.fn(),
+    cancelBooking: vi.fn(),
+  },
+}));
+
 const mockUser = {
   id: "user123",
   name: "Ankit",
@@ -46,6 +57,7 @@ const mockUser = {
   role: "USER",
 };
 
+// Helper function to render authentication pages
 function renderPage(path) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -112,7 +124,7 @@ describe("Authentication Pages", () => {
       events: [],
     });
 
-    // Mock search and filtering API
+    // Mock event search API
     eventApi.searchEvents.mockResolvedValue({
       success: true,
       count: 0,
@@ -123,6 +135,13 @@ describe("Authentication Pages", () => {
         totalEvents: 0,
         totalPages: 0,
       },
+    });
+
+    // Mock booking history API
+    bookingApi.getMyBookings.mockResolvedValue({
+      success: true,
+      count: 0,
+      bookings: [],
     });
   });
 
@@ -235,6 +254,10 @@ describe("Authentication Pages", () => {
     expect(
       eventApi.searchEvents
     ).not.toHaveBeenCalled();
+
+    expect(
+      bookingApi.getMyBookings
+    ).not.toHaveBeenCalled();
   });
 
   // Test 4: Redirect to originally requested page
@@ -248,6 +271,11 @@ describe("Authentication Pages", () => {
 
     renderPage("/my-bookings");
 
+    // Guest should not trigger booking history API
+    expect(
+      bookingApi.getMyBookings
+    ).not.toHaveBeenCalled();
+
     await fillLogin(user);
 
     await user.click(
@@ -259,8 +287,17 @@ describe("Authentication Pages", () => {
     expect(
       await screen.findByRole("heading", {
         name: "My Bookings",
+        level: 1,
       })
     ).toBeInTheDocument();
+
+    expect(
+      await screen.findByText("No bookings yet")
+    ).toBeInTheDocument();
+
+    expect(
+      bookingApi.getMyBookings
+    ).toHaveBeenCalled();
 
     expect(getToken()).toBe("valid-token");
   });

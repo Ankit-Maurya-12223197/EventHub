@@ -4,6 +4,7 @@ import {
 } from "react-router-dom";
 
 import MainLayout from "../components/layout/MainLayout";
+import MyBookingsPage from "../pages/MyBookingsPage";
 
 import HomePage from "../pages/HomePage";
 import EventsPage from "../pages/EventsPage";
@@ -56,9 +57,7 @@ export default function AppRoutes() {
 
           <Route
             path="my-bookings"
-            element={
-              <PlaceholderPage title="My Bookings" />
-            }
+            element={<MyBookingsPage />}
           />
 
           <Route element={<AdminRoute />}>
