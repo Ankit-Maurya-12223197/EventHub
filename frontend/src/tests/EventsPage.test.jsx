@@ -14,12 +14,15 @@ import {
 
 import userEvent from "@testing-library/user-event";
 
+import { MemoryRouter } from "react-router-dom";
+
 import EventsPage from "../pages/EventsPage";
 import { eventApi } from "../api/eventApi";
 
 vi.mock("../api/eventApi", () => ({
   eventApi: {
     getUpcomingEvents: vi.fn(),
+    searchEvents: vi.fn(),
   },
 }));
 
@@ -50,17 +53,47 @@ const mockEvents = [
   },
 ];
 
+function createResponse(events = mockEvents) {
+  return {
+    success: true,
+    count: events.length,
+    events,
+    pagination: {
+      page: 1,
+      limit: 9,
+      totalEvents: events.length,
+      totalPages: Math.ceil(events.length / 9),
+    },
+  };
+}
+
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={["/events"]}>
+      <EventsPage />
+    </MemoryRouter>
+  );
+}
+
 describe("Events Dashboard", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+
+    eventApi.getUpcomingEvents.mockResolvedValue({
+      events: mockEvents,
+    });
+
+    eventApi.searchEvents.mockResolvedValue(
+      createResponse()
+    );
   });
 
   it("should display loading state while fetching events", () => {
-    eventApi.getUpcomingEvents.mockImplementation(
+    eventApi.searchEvents.mockImplementation(
       () => new Promise(() => {})
     );
 
-    render(<EventsPage />);
+    renderPage();
 
     expect(
       screen.getByRole("status", {
@@ -70,13 +103,7 @@ describe("Events Dashboard", () => {
   });
 
   it("should fetch and display upcoming events", async () => {
-    eventApi.getUpcomingEvents.mockResolvedValue({
-      success: true,
-      count: 2,
-      events: mockEvents,
-    });
-
-    render(<EventsPage />);
+    renderPage();
 
     expect(
       await screen.findByRole("heading", {
@@ -91,16 +118,12 @@ describe("Events Dashboard", () => {
     ).toBeInTheDocument();
 
     expect(
-      eventApi.getUpcomingEvents
+      eventApi.searchEvents
     ).toHaveBeenCalledTimes(1);
   });
 
   it("should display the number of events", async () => {
-    eventApi.getUpcomingEvents.mockResolvedValue({
-      events: mockEvents,
-    });
-
-    render(<EventsPage />);
+    renderPage();
 
     expect(
       await screen.findByText("2 events found")
@@ -112,19 +135,25 @@ describe("Events Dashboard", () => {
       events: [],
     });
 
-    render(<EventsPage />);
+    eventApi.searchEvents.mockResolvedValue(
+      createResponse([])
+    );
+
+    renderPage();
 
     expect(
-      await screen.findByText("No upcoming events")
+      await screen.findByText(
+        "No upcoming events"
+      )
     ).toBeInTheDocument();
   });
 
   it("should display an API error", async () => {
-    eventApi.getUpcomingEvents.mockRejectedValue(
+    eventApi.searchEvents.mockRejectedValue(
       new Error("Unable to connect to the server")
     );
 
-    render(<EventsPage />);
+    renderPage();
 
     expect(
       await screen.findByRole("alert")
@@ -134,17 +163,17 @@ describe("Events Dashboard", () => {
   });
 
   it("should retry fetching events after an error", async () => {
-    eventApi.getUpcomingEvents
+    eventApi.searchEvents
       .mockRejectedValueOnce(
         new Error("Server unavailable")
       )
-      .mockResolvedValueOnce({
-        events: mockEvents,
-      });
+      .mockResolvedValueOnce(
+        createResponse()
+      );
 
     const user = userEvent.setup();
 
-    render(<EventsPage />);
+    renderPage();
 
     await user.click(
       await screen.findByRole("button", {
@@ -159,20 +188,18 @@ describe("Events Dashboard", () => {
     ).toBeInTheDocument();
 
     expect(
-      eventApi.getUpcomingEvents
+      eventApi.searchEvents
     ).toHaveBeenCalledTimes(2);
   });
 
   it("should refresh events when the refresh button is clicked", async () => {
-    eventApi.getUpcomingEvents.mockResolvedValue({
-      events: mockEvents,
-    });
-
     const user = userEvent.setup();
 
-    render(<EventsPage />);
+    renderPage();
 
-    await screen.findByText("Tech Innovation Summit");
+    await screen.findByText(
+      "Tech Innovation Summit"
+    );
 
     await user.click(
       screen.getByRole("button", {
@@ -181,20 +208,23 @@ describe("Events Dashboard", () => {
     );
 
     expect(
+      eventApi.searchEvents
+    ).toHaveBeenCalledTimes(2);
+
+    expect(
       eventApi.getUpcomingEvents
     ).toHaveBeenCalledTimes(2);
   });
 
   it("should display total available seats", async () => {
-    eventApi.getUpcomingEvents.mockResolvedValue({
-      events: mockEvents,
-    });
+    renderPage();
 
-    render(<EventsPage />);
-
-    const stats = await screen.findByRole("region", {
-      name: "Event statistics",
-    });
+    const stats = await screen.findByRole(
+      "region",
+      {
+        name: "Event statistics",
+      }
+    );
 
     expect(
       within(stats).getByText("150")
@@ -202,16 +232,16 @@ describe("Events Dashboard", () => {
   });
 
   it("should display sold-out events with disabled booking", async () => {
-    eventApi.getUpcomingEvents.mockResolvedValue({
-      events: [
+    eventApi.searchEvents.mockResolvedValue(
+      createResponse([
         {
           ...mockEvents[0],
           availableSeats: 0,
         },
-      ],
-    });
+      ])
+    );
 
-    render(<EventsPage />);
+    renderPage();
 
     expect(
       await screen.findByRole("button", {
@@ -221,14 +251,14 @@ describe("Events Dashboard", () => {
   });
 
   it("should cancel the request when the page unmounts", () => {
-    eventApi.getUpcomingEvents.mockImplementation(
+    eventApi.searchEvents.mockImplementation(
       () => new Promise(() => {})
     );
 
-    const { unmount } = render(<EventsPage />);
+    const { unmount } = renderPage();
 
     const signal =
-      eventApi.getUpcomingEvents.mock.calls[0][0];
+      eventApi.searchEvents.mock.calls[0][1];
 
     expect(signal.aborted).toBe(false);
 

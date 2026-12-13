@@ -12,7 +12,6 @@ import {
 } from "@testing-library/react";
 
 import userEvent from "@testing-library/user-event";
-
 import { MemoryRouter } from "react-router-dom";
 
 import App from "../App";
@@ -39,10 +38,10 @@ vi.mock("../api/authApi", () => ({
 vi.mock("../api/eventApi", () => ({
   eventApi: {
     getUpcomingEvents: vi.fn(),
+    searchEvents: vi.fn(),
   },
 }));
 
-// Mock regular user
 const mockUser = {
   id: "user123",
   name: "Ankit",
@@ -50,7 +49,6 @@ const mockUser = {
   role: "USER",
 };
 
-// Mock administrator
 const mockAdmin = {
   id: "admin123",
   name: "Admin",
@@ -58,7 +56,6 @@ const mockAdmin = {
   role: "ADMIN",
 };
 
-// Render application with required providers
 function renderApp(path = "/") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -69,7 +66,6 @@ function renderApp(path = "/") {
   );
 }
 
-// Simulate an authenticated session
 function authenticate(user = mockUser) {
   setToken("sample-token");
 
@@ -84,10 +80,24 @@ describe("EventHub Application", () => {
 
     localStorage.clear();
 
+    // Mock upcoming events API
     eventApi.getUpcomingEvents.mockResolvedValue({
       success: true,
       count: 0,
       events: [],
+    });
+
+    // Mock search and filtering API
+    eventApi.searchEvents.mockResolvedValue({
+      success: true,
+      count: 0,
+      events: [],
+      pagination: {
+        page: 1,
+        limit: 9,
+        totalEvents: 0,
+        totalPages: 0,
+      },
     });
   });
 
@@ -148,6 +158,10 @@ describe("EventHub Application", () => {
     expect(
       eventApi.getUpcomingEvents
     ).not.toHaveBeenCalled();
+
+    expect(
+      eventApi.searchEvents
+    ).not.toHaveBeenCalled();
   });
 
   // Test 6: Guest cannot access bookings
@@ -191,6 +205,16 @@ describe("EventHub Application", () => {
     expect(
       eventApi.getUpcomingEvents
     ).toHaveBeenCalled();
+
+    expect(
+      eventApi.searchEvents
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        limit: 9,
+      }),
+      expect.anything()
+    );
   });
 
   // Test 9: Authenticated user can access bookings
@@ -206,7 +230,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
-  // Test 10: Regular user cannot access admin dashboard
+  // Test 10: Regular user cannot access admin
   it("should prevent regular users from accessing admin", async () => {
     authenticate();
 
@@ -225,7 +249,7 @@ describe("EventHub Application", () => {
     ).not.toBeInTheDocument();
   });
 
-  // Test 11: Administrator can access admin dashboard
+  // Test 11: Administrator can access admin
   it("should allow administrators to access admin", async () => {
     authenticate(mockAdmin);
 
@@ -238,7 +262,7 @@ describe("EventHub Application", () => {
     ).toBeInTheDocument();
   });
 
-  // Test 12: Authenticated user cannot access login page
+  // Test 12: Authenticated user cannot access login
   it("should redirect authenticated users away from login", async () => {
     authenticate();
 

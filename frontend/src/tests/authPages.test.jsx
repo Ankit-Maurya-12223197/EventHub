@@ -12,7 +12,6 @@ import {
 } from "@testing-library/react";
 
 import userEvent from "@testing-library/user-event";
-
 import { MemoryRouter } from "react-router-dom";
 
 import App from "../App";
@@ -36,10 +35,10 @@ vi.mock("../api/authApi", () => ({
 vi.mock("../api/eventApi", () => ({
   eventApi: {
     getUpcomingEvents: vi.fn(),
+    searchEvents: vi.fn(),
   },
 }));
 
-// Mock authenticated user
 const mockUser = {
   id: "user123",
   name: "Ankit",
@@ -47,7 +46,6 @@ const mockUser = {
   role: "USER",
 };
 
-// Render application with required providers
 function renderPage(path) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -107,11 +105,24 @@ describe("Authentication Pages", () => {
 
     localStorage.clear();
 
-    // Prevent real backend requests after login
+    // Mock upcoming events API
     eventApi.getUpcomingEvents.mockResolvedValue({
       success: true,
       count: 0,
       events: [],
+    });
+
+    // Mock search and filtering API
+    eventApi.searchEvents.mockResolvedValue({
+      success: true,
+      count: 0,
+      events: [],
+      pagination: {
+        page: 1,
+        limit: 9,
+        totalEvents: 0,
+        totalPages: 0,
+      },
     });
   });
 
@@ -159,23 +170,19 @@ describe("Authentication Pages", () => {
       })
     );
 
-    // Updated dashboard heading
     expect(
       await screen.findByRole("heading", {
         name: "Explore upcoming events",
       })
     ).toBeInTheDocument();
 
-    // Verify login credentials
     expect(authApi.login).toHaveBeenCalledWith({
       email: "user@example.com",
       password: "Password123",
     });
 
-    // Verify JWT storage
     expect(getToken()).toBe("valid-token");
 
-    // Verify dashboard API integration
     expect(
       await screen.findByText("No upcoming events")
     ).toBeInTheDocument();
@@ -183,6 +190,16 @@ describe("Authentication Pages", () => {
     expect(
       eventApi.getUpcomingEvents
     ).toHaveBeenCalled();
+
+    expect(
+      eventApi.searchEvents
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        limit: 9,
+      }),
+      expect.anything()
+    );
   });
 
   // Test 3: Invalid login credentials
@@ -213,6 +230,10 @@ describe("Authentication Pages", () => {
 
     expect(
       eventApi.getUpcomingEvents
+    ).not.toHaveBeenCalled();
+
+    expect(
+      eventApi.searchEvents
     ).not.toHaveBeenCalled();
   });
 
@@ -295,14 +316,12 @@ describe("Authentication Pages", () => {
       })
     ).toBeInTheDocument();
 
-    // Verify registration request body
     expect(authApi.register).toHaveBeenCalledWith({
       name: "Ankit",
       email: "user@example.com",
       password: "Password123",
     });
 
-    // Registration should not automatically log in
     expect(getToken()).toBeNull();
   });
 
