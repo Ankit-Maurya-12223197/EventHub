@@ -26,6 +26,13 @@ module.exports = {
     "!src/config/**",
   ],
 
+  coverageReporters: [
+  "text",
+  "html",
+  "lcov",
+  "json-summary",
+],
+
   coverageDirectory: "coverage",
 
   clearMocks: true,

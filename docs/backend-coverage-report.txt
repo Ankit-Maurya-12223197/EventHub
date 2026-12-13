@@ -1,0 +1,318 @@
+
+> backend@1.0.0 test:coverage
+> jest --coverage --runInBand
+
+PASS tests/auth.test.ts (15.464 s)
+  ● Console
+
+    console.error
+      ◇ injected env (5) from .env
+
+      1 | import dotenv from "dotenv";
+      2 |
+    > 3 | dotenv.config();
+        |        ^
+      4 |
+      5 | function requireEnv(key: string): string {
+      6 |   const value = process.env[key];
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.<anonymous> (src/config/env.ts:3:8)
+      at Object.require (src/utils/jwt.ts:3:1)
+      at Object.require (src/middleware/auth.middleware.ts:10:1)
+      at Object.require (src/routes/admin.routes.ts:3:1)
+      at Object.require (src/app.ts:3:1)
+      at Object.<anonymous> (tests/auth.test.ts:2:1)
+
+    console.log
+      Test MongoDB replica set connected
+
+      at connectTestDB (tests/helpers/test-db.ts:29:11)
+
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+PASS tests/booking.test.ts (5.907 s)
+  ● Console
+
+    console.error
+      ◇ injected env (5) from .env
+
+      1 | import dotenv from "dotenv";
+      2 |
+    > 3 | dotenv.config();
+        |        ^
+      4 |
+      5 | function requireEnv(key: string): string {
+      6 |   const value = process.env[key];
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.<anonymous> (src/config/env.ts:3:8)
+      at Object.require (src/utils/jwt.ts:3:1)
+      at Object.require (src/middleware/auth.middleware.ts:10:1)
+      at Object.require (src/routes/admin.routes.ts:3:1)
+      at Object.require (src/app.ts:3:1)
+      at Object.<anonymous> (tests/booking.test.ts:5:1)
+
+    console.log
+      Test MongoDB replica set connected
+
+      at connectTestDB (tests/helpers/test-db.ts:29:11)
+
+    console.error
+      Error: Simulated booking creation failure
+          at Object.<anonymous> (/Users/ankitmaurya/Desktop/Eventhub/backend/tests/booking.test.ts:332:9)
+          at Promise.then.completed (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/utils.js:298:28)
+          at new Promise (<anonymous>)
+          at callAsyncCircusFn (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/utils.js:231:10)
+          at _callCircusTest (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/run.js:316:40)
+          at processTicksAndRejections (node:internal/process/task_queues:105:5)
+          at _runTest (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/run.js:252:3)
+          at _runTestsForDescribeBlock (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/run.js:126:9)
+          at _runTestsForDescribeBlock (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/run.js:121:9)
+          at run (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/run.js:71:3)
+          at runAndTransformResultsToJestFormat (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+          at jestAdapter (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
+          at runTestInternal (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-runner/build/runTest.js:367:16)
+          at runTest (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-runner/build/runTest.js:444:34)
+
+      40 |   }
+      41 |
+    > 42 |   console.error(error);
+         |           ^
+      43 |
+      44 |   res.status(500).json({
+      45 |     success: false,
+
+      at error (src/middleware/error.middleware.ts:42:11)
+      at Layer.handleError (node_modules/router/lib/layer.js:118:33)
+      at trimPrefix (node_modules/router/index.js:354:13)
+      at node_modules/router/index.js:311:9
+      at processParams (node_modules/router/index.js:619:12)
+      at next (node_modules/router/index.js:305:5)
+      at Layer.handleError (node_modules/router/lib/layer.js:112:12)
+      at trimPrefix (node_modules/router/index.js:354:13)
+      at node_modules/router/index.js:311:9
+      at processParams (node_modules/router/index.js:619:12)
+      at Immediate.next (node_modules/router/index.js:305:5)
+      at Immediate._onImmediate (node_modules/router/index.js:724:15)
+
+    console.error
+      Error: Simulated cancellation update failure
+          at model.<anonymous> (/Users/ankitmaurya/Desktop/Eventhub/backend/tests/booking.test.ts:669:15)
+          at /Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-mock/build/index.js:397:39
+          at model.<anonymous> (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-mock/build/index.js:404:13)
+          at model.mockConstructor [as findOneAndUpdate] (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/jest-mock/build/index.js:148:19)
+          at findOneAndUpdate (/Users/ankitmaurya/Desktop/Eventhub/backend/src/services/booking.service.ts:239:46)
+          at processTicksAndRejections (node:internal/process/task_queues:105:5)
+          at session.withTransaction.readPreference (/Users/ankitmaurya/Desktop/Eventhub/backend/src/utils/transaction.ts:11:16)
+          at ClientSession.withTransaction (/Users/ankitmaurya/Desktop/Eventhub/backend/node_modules/mongoose/node_modules/mongodb/src/sessions.ts:826:20)
+          at runInTransaction (/Users/ankitmaurya/Desktop/Eventhub/backend/src/utils/transaction.ts:9:12)
+          at cancelBooking (/Users/ankitmaurya/Desktop/Eventhub/backend/src/controllers/booking.controller.ts:103:23)
+
+      40 |   }
+      41 |
+    > 42 |   console.error(error);
+         |           ^
+      43 |
+      44 |   res.status(500).json({
+      45 |     success: false,
+
+      at error (src/middleware/error.middleware.ts:42:11)
+      at Layer.handleError (node_modules/router/lib/layer.js:118:33)
+      at trimPrefix (node_modules/router/index.js:354:13)
+      at node_modules/router/index.js:311:9
+      at processParams (node_modules/router/index.js:619:12)
+      at next (node_modules/router/index.js:305:5)
+      at Layer.handleError (node_modules/router/lib/layer.js:112:12)
+      at trimPrefix (node_modules/router/index.js:354:13)
+      at node_modules/router/index.js:311:9
+      at processParams (node_modules/router/index.js:619:12)
+      at Immediate.next (node_modules/router/index.js:305:5)
+      at Immediate._onImmediate (node_modules/router/index.js:724:15)
+
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:90268) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+PASS tests/event.test.ts
+  ● Console
+
+    console.error
+      ◇ injected env (5) from .env
+
+      1 | import dotenv from "dotenv";
+      2 |
+    > 3 | dotenv.config();
+        |        ^
+      4 |
+      5 | function requireEnv(key: string): string {
+      6 |   const value = process.env[key];
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.<anonymous> (src/config/env.ts:3:8)
+      at Object.require (src/utils/jwt.ts:3:1)
+      at Object.require (src/middleware/auth.middleware.ts:10:1)
+      at Object.require (src/routes/admin.routes.ts:3:1)
+      at Object.require (src/app.ts:3:1)
+      at Object.<anonymous> (tests/event.test.ts:4:1)
+
+    console.log
+      Test MongoDB replica set connected
+
+      at connectTestDB (tests/helpers/test-db.ts:29:11)
+
+PASS tests/health.test.ts
+  ● Console
+
+    console.error
+      ◇ injected env (5) from .env
+
+      1 | import dotenv from "dotenv";
+      2 |
+    > 3 | dotenv.config();
+        |        ^
+      4 |
+      5 | function requireEnv(key: string): string {
+      6 |   const value = process.env[key];
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.<anonymous> (src/config/env.ts:3:8)
+      at Object.require (src/utils/jwt.ts:3:1)
+      at Object.require (src/middleware/auth.middleware.ts:10:1)
+      at Object.require (src/routes/admin.routes.ts:3:1)
+      at Object.require (src/app.ts:3:1)
+      at Object.<anonymous> (tests/health.test.ts:2:1)
+
+--------------------------|---------|----------|---------|---------|-------------------
+File                      | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+--------------------------|---------|----------|---------|---------|-------------------
+All files                 |   93.88 |    78.63 |   98.21 |   93.75 |                   
+ src                      |   95.23 |       50 |      50 |   95.23 |                   
+  app.ts                  |   95.23 |       50 |      50 |   95.23 | 39                
+ src/controllers          |   92.85 |    63.63 |     100 |   92.85 |                   
+  auth.controller.ts      |   91.66 |    66.66 |     100 |   91.66 | 70,78             
+  booking.controller.ts   |    86.2 |       25 |     100 |    86.2 | 22,66,82,93       
+  event.controller.ts     |   97.77 |      100 |     100 |   97.77 | 56                
+ src/middleware           |   81.63 |    42.85 |     100 |   80.43 |                   
+  auth.middleware.ts      |    87.5 |       50 |     100 |   86.95 | 31,43,49          
+  authorize.middleware.ts |   81.81 |       50 |     100 |      80 | 17-18             
+  error.middleware.ts     |   71.42 |    33.33 |     100 |   69.23 | 16-17,34-39       
+ src/models               |     100 |      100 |     100 |     100 |                   
+  booking.model.ts        |     100 |      100 |     100 |     100 |                   
+  event.model.ts          |     100 |      100 |     100 |     100 |                   
+  user.model.ts           |     100 |      100 |     100 |     100 |                   
+ src/routes               |     100 |      100 |     100 |     100 |                   
+  admin.routes.ts         |     100 |      100 |     100 |     100 |                   
+  auth.routes.ts          |     100 |      100 |     100 |     100 |                   
+  booking.routes.ts       |     100 |      100 |     100 |     100 |                   
+  event.routes.ts         |     100 |      100 |     100 |     100 |                   
+ src/services             |   93.71 |    81.03 |     100 |   93.71 |                   
+  auth.service.ts         |    87.5 |     37.5 |     100 |    87.5 | 43-52             
+  booking.service.ts      |   94.54 |    81.25 |     100 |   94.54 | 25,99,259         
+  event.service.ts        |      95 |    91.17 |     100 |      95 | 37,111,175,193    
+ src/utils                |   97.72 |    94.11 |     100 |   97.29 |                   
+  AppError.ts             |     100 |      100 |     100 |     100 |                   
+  databaseError.ts        |     100 |      100 |     100 |     100 |                   
+  escapeRegex.ts          |     100 |      100 |     100 |     100 |                   
+  jwt.ts                  |   91.66 |       75 |     100 |      90 | 37                
+  money.ts                |     100 |      100 |     100 |     100 |                   
+  transaction.ts          |     100 |      100 |     100 |     100 |                   
+  validateObjectId.ts     |     100 |      100 |     100 |     100 |                   
+ src/validators           |     100 |      100 |     100 |     100 |                   
+  auth.validator.ts       |     100 |      100 |     100 |     100 |                   
+  booking.validator.ts    |     100 |      100 |     100 |     100 |                   
+  event.validator.ts      |     100 |      100 |     100 |     100 |                   
+--------------------------|---------|----------|---------|---------|-------------------
+
+Test Suites: 4 passed, 4 total
+Tests:       159 passed, 159 total
+Snapshots:   0 total
+Time:        27.14 s, estimated 31 s
+Ran all test suites.
